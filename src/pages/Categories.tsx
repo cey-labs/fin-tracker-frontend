@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '../hooks/useCategories';
-import { CategoryForm } from '../components/forms/CategoryForm';
-import { ConfirmModal } from '../components/shared/ConfirmModal';
-import { CategoryResponse } from '../types/category';
-import { categoriesApi } from '../api/endpoints/categories';
+import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@/hooks/useCategories';
+import { CategoryForm } from '@/components/forms/CategoryForm';
+import { ConfirmModal } from '@/components/shared/ConfirmModal';
+import { CategoryResponse } from '@/types/category';
+import { categoriesApi } from '@/api/endpoints/categories';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Tab = 'all' | 'expense' | 'income' | 'custom' | 'system';
 
@@ -62,60 +66,73 @@ export function Categories() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Categories</h1>
-        <button onClick={() => setModal({ type: 'create' })} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors">
+        <h1 className="text-2xl font-bold">Categories</h1>
+        <Button onClick={() => setModal({ type: 'create' })}>
           New Category
-        </button>
+        </Button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-1 mb-4 flex-wrap">
         {tabs.map((t) => (
-          <button
+          <Button
             key={t.key}
+            variant={tab === t.key ? 'default' : 'ghost'}
+            size="sm"
             onClick={() => setTab(t.key)}
-            className={`px-3 py-1 text-sm rounded-full transition-colors ${
-              tab === t.key ? 'bg-indigo-100 text-indigo-700 font-medium' : 'text-gray-500 hover:bg-gray-100'
-            }`}
+            className="rounded-full"
           >
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 
-      {/* Search */}
-      <input
+      <Input
         type="text"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search categories..."
-        className="w-full border rounded-md px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="mb-4"
       />
 
       {isLoading ? (
         <div className="space-y-3">
-          {[1, 2, 3].map((i) => <div key={i} className="h-12 bg-gray-100 rounded animate-pulse" />)}
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 rounded" />)}
         </div>
       ) : displayed.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border">
-          <p className="text-gray-500 text-sm">No categories found.</p>
+        <div className="text-center py-12 bg-card rounded-lg border">
+          <p className="text-muted-foreground text-sm">No categories found.</p>
         </div>
       ) : (
         <div className="space-y-2">
           {displayed.map((cat) => (
-            <div key={cat.id} className="flex items-center gap-3 bg-white border rounded-md px-4 py-3">
+            <div key={cat.id} className="flex items-center gap-3 bg-card border rounded-md px-4 py-3">
               <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
               <span className="text-sm mr-1">{cat.icon}</span>
-              <span className="flex-1 text-sm font-medium text-gray-800">{cat.name}</span>
+              <span className="flex-1 text-sm font-medium">{cat.name}</span>
               <span className={`text-xs px-2 py-0.5 rounded-full ${cat.categoryType === 'EXPENSE' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
                 {cat.categoryType.charAt(0) + cat.categoryType.slice(1).toLowerCase()}
               </span>
               {cat.isSystemDefault ? (
-                <span className="text-xs text-gray-400 italic">System</span>
+                <span className="text-xs text-muted-foreground italic">System</span>
               ) : (
                 <div className="flex gap-2">
-                  <button onClick={() => setModal({ type: 'edit', category: cat })} className="text-xs text-gray-400 hover:text-indigo-600">Edit</button>
-                  <button onClick={() => setDeleteId(cat.id)} className="text-xs text-gray-400 hover:text-red-600">Delete</button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setModal({ type: 'edit', category: cat })}
+                    className="h-auto py-0 px-2 text-xs text-muted-foreground hover:text-primary"
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleteId(cat.id)}
+                    className="h-auto py-0 px-2 text-xs text-muted-foreground hover:text-destructive"
+                  >
+                    Delete
+                  </Button>
                 </div>
               )}
             </div>
@@ -123,21 +140,22 @@ export function Categories() {
         </div>
       )}
 
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setModal(null)} />
-          <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              {modal.type === 'create' ? 'New Category' : 'Edit Category'}
-            </h2>
+      <Dialog open={!!modal} onOpenChange={(open) => !open && setModal(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {modal?.type === 'create' ? 'New Category' : 'Edit Category'}
+            </DialogTitle>
+          </DialogHeader>
+          {modal && (
             <CategoryForm
               initialData={modal.category}
               onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
               onCancel={() => setModal(null)}
             />
-          </div>
-        </div>
-      )}
+          )}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmModal
         isOpen={deleteId !== null}

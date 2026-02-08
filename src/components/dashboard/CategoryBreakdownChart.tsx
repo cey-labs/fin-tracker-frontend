@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { FinancialRecordResponse } from '../../types/record';
+import { FinancialRecordResponse } from '@/types/record';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 interface CategoryBreakdownChartProps {
   records: FinancialRecordResponse[];
@@ -35,52 +37,87 @@ export function CategoryBreakdownChart({ records }: CategoryBreakdownChartProps)
 
   if (data.length === 0) {
     return (
-      <div className="bg-white border rounded-lg p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-gray-700">Category Breakdown</h3>
-          <div className="flex gap-1">
-            <button onClick={() => setType('EXPENSE')} className={`px-2 py-0.5 text-xs rounded ${type === 'EXPENSE' ? 'bg-red-100 text-red-700' : 'text-gray-500 hover:bg-gray-100'}`}>Expense</button>
-            <button onClick={() => setType('INCOME')} className={`px-2 py-0.5 text-xs rounded ${type === 'INCOME' ? 'bg-green-100 text-green-700' : 'text-gray-500 hover:bg-gray-100'}`}>Income</button>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm">Category Breakdown</CardTitle>
+            <div className="flex gap-1">
+              <Button
+                size="sm"
+                variant={type === 'EXPENSE' ? 'destructive' : 'ghost'}
+                onClick={() => setType('EXPENSE')}
+                className="h-7 px-2 text-xs"
+              >
+                Expense
+              </Button>
+              <Button
+                size="sm"
+                variant={type === 'INCOME' ? 'default' : 'ghost'}
+                onClick={() => setType('INCOME')}
+                className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700"
+              >
+                Income
+              </Button>
+            </div>
           </div>
-        </div>
-        <p className="text-sm text-gray-400 text-center py-8">No {type.toLowerCase()} records with categories this period.</p>
-      </div>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground text-center py-8">No {type.toLowerCase()} records with categories this period.</p>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="bg-white border rounded-lg p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-gray-700">Category Breakdown</h3>
-        <div className="flex gap-1">
-          <button onClick={() => setType('EXPENSE')} className={`px-2 py-0.5 text-xs rounded ${type === 'EXPENSE' ? 'bg-red-100 text-red-700' : 'text-gray-500 hover:bg-gray-100'}`}>Expense</button>
-          <button onClick={() => setType('INCOME')} className={`px-2 py-0.5 text-xs rounded ${type === 'INCOME' ? 'bg-green-100 text-green-700' : 'text-gray-500 hover:bg-gray-100'}`}>Income</button>
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm">Category Breakdown</CardTitle>
+          <div className="flex gap-1">
+            <Button
+              size="sm"
+              variant={type === 'EXPENSE' ? 'destructive' : 'ghost'}
+              onClick={() => setType('EXPENSE')}
+              className="h-7 px-2 text-xs"
+            >
+              Expense
+            </Button>
+            <Button
+              size="sm"
+              variant={type === 'INCOME' ? 'default' : 'ghost'}
+              onClick={() => setType('INCOME')}
+              className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700"
+            >
+              Income
+            </Button>
+          </div>
         </div>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-4 items-center">
-        <div className="w-48 h-48 flex-shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} innerRadius={35}>
-                {data.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip formatter={(value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 2 })} />
-            </PieChart>
-          </ResponsiveContainer>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col sm:flex-row gap-4 items-center">
+          <div className="w-48 h-48 flex-shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} innerRadius={35}>
+                  {data.map((entry, i) => (
+                    <Cell key={i} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 2 })} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="flex-1 space-y-2">
+            {data.map((entry) => (
+              <div key={entry.name} className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
+                <span className="text-sm flex-1 truncate">{entry.name}</span>
+                <span className="text-sm font-medium">{entry.value.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="flex-1 space-y-2">
-          {data.map((entry) => (
-            <div key={entry.name} className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
-              <span className="text-sm text-gray-700 flex-1 truncate">{entry.name}</span>
-              <span className="text-sm font-medium text-gray-900">{entry.value.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

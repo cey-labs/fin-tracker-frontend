@@ -1,5 +1,21 @@
-import { useState, useRef, useEffect } from 'react';
-import { LabelResponse } from '../../types/label';
+import { useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from '@/components/ui/command';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { LabelResponse } from '@/types/label';
 
 interface MultiSelectProps {
   labels: LabelResponse[];
@@ -8,81 +24,82 @@ interface MultiSelectProps {
 }
 
 export function MultiSelect({ labels, selectedIds, onChange }: MultiSelectProps) {
-  const [search, setSearch] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  const selectedLabels = labels.filter((l) => selectedIds.includes(l.id));
+  const availableLabels = labels.filter((l) => !selectedIds.includes(l.id));
 
-  const filtered = labels.filter(
-    (l) => l.name.toLowerCase().includes(search.toLowerCase()) && !selectedIds.includes(l.id)
-  );
-  const selected = labels.filter((l) => selectedIds.includes(l.id));
-
-  const toggle = (id: number) => {
-    onChange(selectedIds.includes(id) ? selectedIds.filter((i) => i !== id) : [...selectedIds, id]);
+  const toggleLabel = (id: number) => {
+    if (selectedIds.includes(id)) {
+      onChange(selectedIds.filter((i) => i !== id));
+    } else {
+      onChange([...selectedIds, id]);
+    }
   };
 
   return (
-    <div ref={ref} className="relative">
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        className="min-h-[38px] flex flex-wrap gap-1.5 items-center border rounded-md px-2 py-1 cursor-pointer bg-white"
-      >
-        {selected.map((l) => (
-          <span
-            key={l.id}
-            className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full text-white"
-            style={{ backgroundColor: l.color }}
-          >
-            {l.name}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggle(l.id);
-              }}
-              className="hover:opacity-70"
+    <div className="space-y-2">
+      {selectedLabels.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {selectedLabels.map((label) => (
+            <Badge
+              key={label.id}
+              variant="secondary"
+              className="gap-1"
+              style={{ backgroundColor: label.color, color: 'white', borderColor: label.color }}
             >
-              ×
-            </button>
-          </span>
-        ))}
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onFocus={() => setIsOpen(true)}
-          placeholder={selected.length === 0 ? 'Select labels...' : ''}
-          className="flex-1 min-w-[60px] text-sm outline-none border-none"
-        />
-      </div>
-
-      {isOpen && (
-        <div className="absolute z-10 mt-1 w-full bg-white border rounded-md shadow-lg max-h-48 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <p className="px-3 py-2 text-sm text-gray-500">No labels found</p>
-          ) : (
-            filtered.map((l) => (
+              {label.name}
               <button
-                key={l.id}
                 type="button"
-                onClick={() => toggle(l.id)}
-                className="w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50 flex items-center gap-2"
+                onClick={() => toggleLabel(label.id)}
+                className="ml-1 hover:opacity-70"
               >
-                <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: l.color }} />
-                {l.name}
+                <X className="h-3 w-3" />
               </button>
-            ))
-          )}
+            </Badge>
+          ))}
         </div>
       )}
+
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-start text-left font-normal"
+          >
+            {selectedLabels.length === 0 ? "Select labels..." : "Add more labels..."}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-full p-0" align="start">
+          <Command>
+            <CommandInput placeholder="Search labels..." />
+            <CommandEmpty>No labels found.</CommandEmpty>
+            <CommandGroup className="max-h-64 overflow-auto">
+              {availableLabels.map((label) => (
+                <CommandItem
+                  key={label.id}
+                  value={label.name}
+                  onSelect={() => toggleLabel(label.id)}
+                >
+                  <div
+                    className="mr-2 h-4 w-4 rounded-full"
+                    style={{ backgroundColor: label.color }}
+                  />
+                  {label.name}
+                  <Check
+                    className={cn(
+                      "ml-auto h-4 w-4",
+                      selectedIds.includes(label.id) ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </Command>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

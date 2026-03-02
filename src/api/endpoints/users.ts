@@ -5,7 +5,7 @@ export const usersApi = {
   getMe: () => client.get<UserResponse>('/api/v1/users/me').then((r) => r.data),
 
   update: (body: UserUpdateRequest) =>
-    client.put<UserResponse>('/api/v1/users', body).then((r) => r.data),
+    client.put<UserResponse>('/api/v1/users/me', body).then((r) => r.data),
 
-  delete: () => client.delete('/api/v1/users'),
+  delete: () => client.delete('/api/v1/users/me'),
 };

@@ -17,6 +17,7 @@ dist-ssr
 .env.*
 
 # Claude Code
+CLAUDE.md
 .claude/
 
 # Editor directories and files

@@ -1,13 +1,18 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { recordSchema, RecordFormData } from '../../schemas/recordSchema';
-import { FinancialRecordResponse } from '../../types/record';
-import { TemplateResponse } from '../../types/template';
-import { useAccounts } from '../../hooks/useAccounts';
-import { useCategories } from '../../hooks/useCategories';
-import { useLabels } from '../../hooks/useLabels';
-import { MultiSelect } from '../shared/MultiSelect';
+import { recordSchema, RecordFormData } from '@/schemas/recordSchema';
+import { FinancialRecordResponse } from '@/types/record';
+import { TemplateResponse } from '@/types/template';
+import { useAccounts } from '@/hooks/useAccounts';
+import { useCategories } from '@/hooks/useCategories';
+import { useLabels } from '@/hooks/useLabels';
+import { MultiSelect } from '@/components/shared/MultiSelect';
+import { Form, FormField, FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 
 type FormMode = 'create' | 'edit' | 'template';
 
@@ -68,19 +73,13 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
   const { data: allCategories = [] } = useCategories();
   const { data: labels = [] } = useLabels();
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors, isSubmitting },
-  } = useForm<RecordFormData>({
+  const form = useForm<RecordFormData>({
     resolver: zodResolver(recordSchema),
     defaultValues: getDefaults(mode, record, template) as RecordFormData,
   });
 
-  const recordType = watch('recordType');
-  const labelIds = watch('labelIds') || [];
+  const recordType = form.watch('recordType');
+  const labelIds = form.watch('labelIds') || [];
 
   // Filter categories based on recordType
   const filteredCategories =
@@ -91,165 +90,378 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
   // Reset conditional fields when recordType changes
   useEffect(() => {
     if (recordType === 'TRANSFER') {
-      setValue('categoryId', undefined);
-      setValue('payer', undefined);
-      setValue('paymentType', undefined);
+      form.setValue('categoryId', undefined);
+      form.setValue('payer', undefined);
+      form.setValue('paymentType', undefined);
     } else {
-      setValue('toAccountId', undefined);
+      form.setValue('toAccountId', undefined);
     }
-  }, [recordType, setValue]);
+  }, [recordType, form]);
 
   // Lock fields in template mode
   const isTemplateMode = mode === 'template';
   const lockableFields = isTemplateMode;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* Record Type */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-        <select {...register('recordType')} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100">
-          <option value="EXPENSE">Expense</option>
-          <option value="INCOME">Income</option>
-          <option value="TRANSFER">Transfer</option>
-        </select>
-      </div>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {/* Record Type */}
+        <FormField
+          control={form.control}
+          name="recordType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Type</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value} disabled={lockableFields}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select type..." />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="EXPENSE">Expense</SelectItem>
+                  <SelectItem value="INCOME">Income</SelectItem>
+                  <SelectItem value="TRANSFER">Transfer</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-      {/* Amount & Currency row */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
-          <input {...register('amount', { valueAsNumber: true })} type="number" step="0.01" min="0.01" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
+        {/* Amount & Currency row */}
+        <div className="grid grid-cols-3 gap-4">
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="amount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Amount</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      {...field}
+                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div>
+            <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <FormControl>
+                    <Input
+                      maxLength={3}
+                      className="uppercase"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
-          <input {...register('currency')} maxLength={3} className="w-full border rounded-md px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
 
-      {/* Account(s) */}
-      {recordType !== 'TRANSFER' ? (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Account</label>
-          <select {...register('accountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">Select account...</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
-            ))}
-          </select>
-          {errors.accountId && <p className="text-xs text-red-500 mt-1">{errors.accountId.message}</p>}
-        </div>
-      ) : (
+        {/* Account(s) */}
+        {recordType !== 'TRANSFER' ? (
+          <FormField
+            control={form.control}
+            name="accountId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Account</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(Number(value))}
+                  value={field.value?.toString()}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select account..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {accounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id.toString()}>
+                        {a.name} ({a.currency})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="accountId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>From Account</FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    value={field.value?.toString()}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select..." />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {accounts.map((a) => (
+                        <SelectItem key={a.id} value={a.id.toString()}>
+                          {a.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="toAccountId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>To Account</FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    value={field.value?.toString()}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select..." />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {accounts.map((a) => (
+                        <SelectItem key={a.id} value={a.id.toString()}>
+                          {a.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
+
+        {/* Category (hidden for transfers) */}
+        {recordType !== 'TRANSFER' && (
+          <FormField
+            control={form.control}
+            name="categoryId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Category</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(Number(value))}
+                  value={field.value?.toString()}
+                  disabled={lockableFields}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {filteredCategories.map((c) => (
+                      <SelectItem key={c.id} value={c.id.toString()}>
+                        {c.icon ? `${c.icon} ` : ''}{c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {/* Date & Time */}
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">From Account</label>
-            <select {...register('accountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">Select...</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-            {errors.accountId && <p className="text-xs text-red-500 mt-1">{errors.accountId.message}</p>}
+          <FormField
+            control={form.control}
+            name="recordDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Date</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="recordTime"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Time</FormLabel>
+                <FormControl>
+                  <Input type="time" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        {/* Labels */}
+        <FormField
+          control={form.control}
+          name="labelIds"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Labels</FormLabel>
+              <FormControl>
+                <MultiSelect
+                  labels={labels}
+                  selectedIds={labelIds}
+                  onChange={(ids) => field.onChange(ids)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Payment Status */}
+        <FormField
+          control={form.control}
+          name="paymentStatus"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Payment Status</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status..." />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="CLEARED">Cleared</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="FAILED">Failed</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Payer & Payment Type (hidden for transfers) */}
+        {recordType !== 'TRANSFER' && (
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="payer"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Payer</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Optional" {...field} disabled={lockableFields} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="paymentType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Payment Type</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={lockableFields}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select..." />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="CASH">Cash</SelectItem>
+                      <SelectItem value="CREDIT_CARD">Credit Card</SelectItem>
+                      <SelectItem value="DEBIT_CARD">Debit Card</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
+                      <SelectItem value="DIGITAL_WALLET">Digital Wallet</SelectItem>
+                      <SelectItem value="OTHER">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">To Account</label>
-            <select {...register('toAccountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">Select...</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-            {errors.toAccountId && <p className="text-xs text-red-500 mt-1">{errors.toAccountId.message}</p>}
-          </div>
+        )}
+
+        {/* Note */}
+        <FormField
+          control={form.control}
+          name="note"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Note</FormLabel>
+              <FormControl>
+                <Textarea
+                  rows={2}
+                  placeholder="Optional note..."
+                  {...field}
+                  disabled={lockableFields}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Save as template (create mode only) */}
+        {mode === 'create' && (
+          <FormField
+            control={form.control}
+            name="canCreateTemplate"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-2">
+                <FormControl>
+                  <input
+                    type="checkbox"
+                    className="rounded"
+                    checked={field.value}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormLabel className="!mt-0 text-sm text-gray-600 cursor-pointer">
+                  Save as template after creation
+                </FormLabel>
+              </FormItem>
+            )}
+          />
+        )}
+
+        <div className="flex justify-end gap-3 pt-2">
+          <Button type="button" onClick={onCancel} variant="outline">
+            Cancel
+          </Button>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {mode === 'create' ? 'Create Record' : mode === 'edit' ? 'Save Changes' : 'Create from Template'}
+          </Button>
         </div>
-      )}
-
-      {/* Category (hidden for transfers) */}
-      {recordType !== 'TRANSFER' && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-          <select {...register('categoryId', { valueAsNumber: true })} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100">
-            <option value="">Select category...</option>
-            {filteredCategories.map((c) => (
-              <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
-            ))}
-          </select>
-          {errors.categoryId && <p className="text-xs text-red-500 mt-1">{errors.categoryId.message}</p>}
-        </div>
-      )}
-
-      {/* Date & Time */}
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-          <input {...register('recordDate')} type="date" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          {errors.recordDate && <p className="text-xs text-red-500 mt-1">{errors.recordDate.message}</p>}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-          <input {...register('recordTime')} type="time" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
-
-      {/* Labels */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Labels</label>
-        <MultiSelect labels={labels} selectedIds={labelIds} onChange={(ids) => setValue('labelIds', ids)} />
-      </div>
-
-      {/* Payment Status */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Payment Status</label>
-        <select {...register('paymentStatus')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <option value="CLEARED">Cleared</option>
-          <option value="PENDING">Pending</option>
-          <option value="FAILED">Failed</option>
-        </select>
-      </div>
-
-      {/* Payer & Payment Type (hidden for transfers) */}
-      {recordType !== 'TRANSFER' && (
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payer</label>
-            <input {...register('payer')} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100" placeholder="Optional" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Type</label>
-            <select {...register('paymentType')} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100">
-              <option value="">Select...</option>
-              <option value="CASH">Cash</option>
-              <option value="CREDIT_CARD">Credit Card</option>
-              <option value="DEBIT_CARD">Debit Card</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="DIGITAL_WALLET">Digital Wallet</option>
-              <option value="OTHER">Other</option>
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Note */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Note</label>
-        <textarea {...register('note')} rows={2} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100" placeholder="Optional note..." />
-      </div>
-
-      {/* Save as template (create mode only) */}
-      {mode === 'create' && (
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input {...register('canCreateTemplate')} type="checkbox" className="rounded" />
-          <span className="text-sm text-gray-600">Save as template after creation</span>
-        </label>
-      )}
-
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">Cancel</button>
-        <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50">
-          {mode === 'create' ? 'Create Record' : mode === 'edit' ? 'Save Changes' : 'Create from Template'}
-        </button>
-      </div>
-    </form>
+      </form>
+    </Form>
   );
 }

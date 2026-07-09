@@ -1,5 +1,6 @@
-import { FinancialRecordResponse } from '../../types/record';
-import { AccountResponse } from '../../types/account';
+import { FinancialRecordResponse } from '@/types/record';
+import { AccountResponse } from '@/types/account';
+import { Card } from '@/components/ui/card';
 
 interface SummaryCardsProps {
   records: FinancialRecordResponse[];
@@ -22,19 +23,19 @@ export function SummaryCards({ records, accounts }: SummaryCardsProps) {
   const cards = [
     { label: 'Total Income', value: totalIncome, color: 'text-green-600', bg: 'bg-green-50', border: 'border-green-200' },
     { label: 'Total Expense', value: totalExpense, color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200' },
-    { label: 'Net', value: net, color: net >= 0 ? 'text-green-600' : 'text-red-600', bg: 'bg-gray-50', border: 'border-gray-200' },
-    { label: 'Total Balance', value: totalBalance, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200' },
+    { label: 'Net', value: net, color: net >= 0 ? 'text-green-600' : 'text-red-600', bg: 'bg-muted/50', border: 'border-border' },
+    { label: 'Total Balance', value: totalBalance, color: 'text-primary', bg: 'bg-primary/5', border: 'border-primary/20' },
   ];
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {cards.map((card) => (
-        <div key={card.label} className={`${card.bg} ${card.border} border rounded-lg p-4`}>
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{card.label}</p>
+        <Card key={card.label} className={`${card.bg} ${card.border} p-4`}>
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{card.label}</p>
           <p className={`text-xl font-bold mt-1 ${card.color}`}>
             {card.value < 0 ? '-' : ''}{Math.abs(card.value).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </p>
-        </div>
+        </Card>
       ))}
     </div>
   );

@@ -3,6 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { labelSchema, LabelFormData } from '../../schemas/labelSchema';
 import { LabelResponse } from '../../types/label';
 import { ColorPicker } from '../shared/ColorPicker';
+import { Button } from '../ui/Button';
+import { Input, Field } from '../ui/Input';
 
 interface LabelFormProps {
   initialData?: LabelResponse;
@@ -21,30 +23,26 @@ export function LabelForm({ initialData, onSubmit, onCancel }: LabelFormProps) {
     resolver: zodResolver(labelSchema),
     defaultValues: initialData
       ? { name: initialData.name, color: initialData.color }
-      : { color: '#8b5cf6' },
+      : { color: '#7c5ce0' },
   });
 
   const color = watch('color');
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-        <input {...register('name')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
+      <Field label="Name" error={errors.name?.message}>
+        <Input {...register('name')} placeholder="e.g. recurring" invalid={!!errors.name} />
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Color</label>
+      <Field label="Color" error={errors.color?.message}>
         <ColorPicker color={color} onChange={(c) => setValue('color', c)} />
-        {errors.color && <p className="text-xs text-red-500 mt-1">{errors.color.message}</p>}
-      </div>
+      </Field>
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">Cancel</button>
-        <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50">
-          {initialData ? 'Save Changes' : 'Create Label'}
-        </button>
+      <div className="flex justify-end gap-2.5 pt-1">
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {initialData ? 'Save changes' : 'Create label'}
+        </Button>
       </div>
     </form>
   );

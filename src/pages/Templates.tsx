@@ -1,8 +1,16 @@
 import { useState } from 'react';
+import { Plus, FileText } from 'lucide-react';
 import { useTemplates, useCreateTemplate, useUpdateTemplate, useDeleteTemplate, useUseTemplate } from '../hooks/useTemplates';
+import { useUiStore } from '../stores/uiStore';
 import { TemplateForm } from '../components/forms/TemplateForm';
 import { ConfirmModal } from '../components/shared/ConfirmModal';
 import { StatusBadge } from '../components/shared/StatusBadge';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Amount } from '../components/ui/Amount';
+import { Input, Field } from '../components/ui/Input';
+import { Modal } from '../components/ui/Modal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { TemplateResponse } from '../types/template';
 import { TemplateFormData } from '../schemas/templateSchema';
 
@@ -13,6 +21,7 @@ export function Templates() {
   const [useTemplateModal, setUseTemplateModal] = useState<TemplateResponse | null>(null);
   const [useDate, setUseDate] = useState(new Date().toISOString().split('T')[0]);
   const [useAmount, setUseAmount] = useState('');
+  const showToast = useUiStore((s) => s.showToast);
 
   const { data: templates = [], isLoading } = useTemplates();
   const createTemplate = useCreateTemplate();
@@ -25,14 +34,16 @@ export function Templates() {
     : templates;
 
   const handleCreate = async (data: TemplateFormData) => {
-    await createTemplate.mutateAsync(data as any);
+    await createTemplate.mutateAsync(data as never);
     setModal(null);
+    showToast('Template created');
   };
 
   const handleUpdate = async (data: TemplateFormData) => {
     if (modal?.template) {
-      await updateTemplate.mutateAsync({ id: modal.template.id, body: data as any });
+      await updateTemplate.mutateAsync({ id: modal.template.id, body: data as never });
       setModal(null);
+      showToast('Template updated');
     }
   };
 
@@ -40,6 +51,7 @@ export function Templates() {
     if (deleteId !== null) {
       await deleteTemplate.mutateAsync(deleteId);
       setDeleteId(null);
+      showToast('Template deleted');
     }
   };
 
@@ -54,124 +66,150 @@ export function Templates() {
       });
       setUseTemplateModal(null);
       setUseAmount('');
+      showToast('Record created from template');
     }
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Templates</h1>
-        <button onClick={() => setModal({ type: 'create' })} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors">
-          New Template
-        </button>
+    <div className="max-w-[900px] mx-auto">
+      <div className="flex items-center justify-between gap-3 mb-5">
+        <h1 className="text-[22px] font-bold tracking-tight m-0">Templates</h1>
+        <Button onClick={() => setModal({ type: 'create' })}>
+          <Plus size={14} strokeWidth={2.5} />
+          New template
+        </Button>
       </div>
 
-      <input
+      <Input
         type="text"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search templates..."
-        className="w-full border rounded-md px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        placeholder="Search templates…"
+        className="mb-3.5"
       />
 
       {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-40 bg-gray-100 rounded-lg animate-pulse" />)}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-44 bg-line-soft rounded-card animate-pulse" />
+          ))}
         </div>
       ) : displayed.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-lg border">
-          <p className="text-gray-500 text-sm">No templates found.</p>
-          <p className="text-gray-400 text-xs mt-1">Create one to speed up repeated entries.</p>
-        </div>
+        <EmptyState
+          icon={FileText}
+          title="No templates found"
+          description="Templates speed up repeated entries like rent or a salary."
+          action={
+            <Button onClick={() => setModal({ type: 'create' })}>
+              <Plus size={14} strokeWidth={2.5} />
+              New template
+            </Button>
+          }
+        />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {displayed.map((t) => (
-            <div key={t.id} className="bg-white border rounded-lg p-5">
-              <div className="flex items-start justify-between mb-3">
-                <h3 className="font-semibold text-gray-900">{t.name}</h3>
+            <Card key={t.id} className="p-[18px] flex flex-col">
+              <div className="flex justify-between items-start gap-2 mb-2.5">
+                <h3 className="text-sm font-semibold m-0">{t.name}</h3>
                 <StatusBadge type="recordType" value={t.recordType} />
               </div>
-              <div className="space-y-1 text-sm text-gray-600">
-                {t.amount && <p><span className="text-gray-400">Amount:</span> {t.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>}
-                {t.accountName && <p><span className="text-gray-400">Account:</span> {t.accountName}</p>}
-                {t.categoryName && <p><span className="text-gray-400">Category:</span> {t.categoryName}</p>}
+              <div className="text-[13px] text-muted flex flex-col gap-[3px] flex-1">
+                <div>
+                  <span className="text-faint">Amount:</span>{' '}
+                  {t.amount != null ? (
+                    <Amount value={t.amount} className="text-ink font-semibold" />
+                  ) : (
+                    '—'
+                  )}
+                </div>
+                <div><span className="text-faint">Account:</span> {t.accountName || '—'}</div>
+                <div><span className="text-faint">Category:</span> {t.categoryName || '—'}</div>
                 {t.labels.length > 0 && (
                   <div className="flex gap-1 flex-wrap pt-1">
                     {t.labels.map((l) => (
-                      <span key={l.id} className="text-xs px-1.5 py-0.5 rounded-full text-white" style={{ backgroundColor: l.color }}>{l.name}</span>
+                      <span key={l.id} className="text-[11px] font-semibold px-2 py-[3px] rounded-md bg-line-soft text-muted">
+                        {l.name}
+                      </span>
                     ))}
                   </div>
                 )}
               </div>
-              <div className="flex gap-2 mt-4">
-                <button onClick={() => { setUseTemplateModal(t); setUseAmount(t.amount?.toString() ?? ''); }} className="flex-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 rounded px-2 py-1.5 transition-colors">Use</button>
-                <button onClick={() => setModal({ type: 'edit', template: t })} className="text-xs text-gray-400 hover:text-indigo-600">Edit</button>
-                <button onClick={() => setDeleteId(t.id)} className="text-xs text-gray-400 hover:text-red-600">Delete</button>
+              <div className="flex gap-2 mt-3.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="flex-1 bg-accent-soft text-accent hover:bg-accent hover:text-white"
+                  onClick={() => {
+                    setUseTemplateModal(t);
+                    setUseAmount(t.amount?.toString() ?? '');
+                  }}
+                >
+                  Use template
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setModal({ type: 'edit', template: t })}>
+                  Edit
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="hover:text-danger hover:bg-danger-soft"
+                  onClick={() => setDeleteId(t.id)}
+                >
+                  Delete
+                </Button>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
 
-      {/* Create/Edit Modal */}
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setModal(null)} />
-          <div className="relative bg-white rounded-lg shadow-xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              {modal.type === 'create' ? 'New Template' : 'Edit Template'}
-            </h2>
-            <TemplateForm
-              initialData={modal.template}
-              onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
-              onCancel={() => setModal(null)}
-            />
-          </div>
-        </div>
-      )}
+      <Modal
+        isOpen={modal !== null}
+        onClose={() => setModal(null)}
+        title={modal?.type === 'create' ? 'New template' : 'Edit template'}
+      >
+        {modal && (
+          <TemplateForm
+            initialData={modal.template}
+            onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
+            onCancel={() => setModal(null)}
+          />
+        )}
+      </Modal>
 
-      {/* Use Template Modal */}
-      {useTemplateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setUseTemplateModal(null)} />
-          <div className="relative bg-white rounded-lg shadow-xl max-w-sm w-full mx-4 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-1">Use Template</h2>
-            <p className="text-sm text-gray-500 mb-4">{useTemplateModal.name}</p>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={useAmount}
-                  onChange={(e) => setUseAmount(e.target.value)}
-                  className="w-full border rounded-md px-3 py-2 text-sm"
-                  placeholder="Amount"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                <input
-                  type="date"
-                  value={useDate}
-                  onChange={(e) => setUseDate(e.target.value)}
-                  className="w-full border rounded-md px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setUseTemplateModal(null)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">Cancel</button>
-              <button onClick={handleUse} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700">Create Record</button>
-            </div>
+      <Modal
+        isOpen={useTemplateModal !== null}
+        onClose={() => setUseTemplateModal(null)}
+        title="Use template"
+        subtitle={useTemplateModal?.name}
+        maxWidth="max-w-[360px]"
+      >
+        <div className="grid gap-3.5">
+          <Field label="Amount">
+            <Input
+              type="number"
+              step="0.01"
+              value={useAmount}
+              onChange={(e) => setUseAmount(e.target.value)}
+              placeholder="0.00"
+            />
+          </Field>
+          <Field label="Date">
+            <Input type="date" value={useDate} onChange={(e) => setUseDate(e.target.value)} />
+          </Field>
+          <div className="flex justify-end gap-2.5 pt-1">
+            <Button variant="ghost" onClick={() => setUseTemplateModal(null)}>Cancel</Button>
+            <Button onClick={handleUse}>Create record</Button>
           </div>
         </div>
-      )}
+      </Modal>
 
       <ConfirmModal
         isOpen={deleteId !== null}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
-        title="Delete Template"
+        title="Delete template"
         message="Are you sure you want to delete this template?"
       />
     </div>

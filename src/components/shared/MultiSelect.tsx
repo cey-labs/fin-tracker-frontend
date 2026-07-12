@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
 import { LabelResponse } from '../../types/label';
+import { cn } from '../../lib/cn';
 
 interface MultiSelectProps {
   labels: LabelResponse[];
@@ -7,82 +7,35 @@ interface MultiSelectProps {
   onChange: (ids: number[]) => void;
 }
 
+/** Label picker as toggle chips, per the Mint prototype's record modal. */
 export function MultiSelect({ labels, selectedIds, onChange }: MultiSelectProps) {
-  const [search, setSearch] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const filtered = labels.filter(
-    (l) => l.name.toLowerCase().includes(search.toLowerCase()) && !selectedIds.includes(l.id)
-  );
-  const selected = labels.filter((l) => selectedIds.includes(l.id));
-
   const toggle = (id: number) => {
     onChange(selectedIds.includes(id) ? selectedIds.filter((i) => i !== id) : [...selectedIds, id]);
   };
 
+  if (labels.length === 0) {
+    return <p className="text-xs text-faint m-0">No labels yet — create some on the Labels page.</p>;
+  }
+
   return (
-    <div ref={ref} className="relative">
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        className="min-h-[38px] flex flex-wrap gap-1.5 items-center border rounded-md px-2 py-1 cursor-pointer bg-white"
-      >
-        {selected.map((l) => (
-          <span
+    <div className="flex gap-1.5 flex-wrap">
+      {labels.map((l) => {
+        const selected = selectedIds.includes(l.id);
+        return (
+          <button
             key={l.id}
-            className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full text-white"
-            style={{ backgroundColor: l.color }}
+            type="button"
+            onClick={() => toggle(l.id)}
+            className={cn(
+              'border-[1.5px] rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors',
+              selected ? '' : 'border-line bg-surface text-muted hover:border-faint'
+            )}
+            style={selected ? { borderColor: l.color, color: l.color, backgroundColor: `${l.color}1a` } : undefined}
           >
             {l.name}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggle(l.id);
-              }}
-              className="hover:opacity-70"
-            >
-              ×
-            </button>
-          </span>
-        ))}
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onFocus={() => setIsOpen(true)}
-          placeholder={selected.length === 0 ? 'Select labels...' : ''}
-          className="flex-1 min-w-[60px] text-sm outline-none border-none"
-        />
-      </div>
-
-      {isOpen && (
-        <div className="absolute z-10 mt-1 w-full bg-white border rounded-md shadow-lg max-h-48 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <p className="px-3 py-2 text-sm text-gray-500">No labels found</p>
-          ) : (
-            filtered.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => toggle(l.id)}
-                className="w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50 flex items-center gap-2"
-              >
-                <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: l.color }} />
-                {l.name}
-              </button>
-            ))
-          )}
-        </div>
-      )}
+          </button>
+        );
+      })}
     </div>
   );
 }

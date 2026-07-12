@@ -5,6 +5,8 @@ import { accountCreateSchema, accountUpdateSchema, AccountCreateFormData, Accoun
 import { AccountResponse } from '../../types/account';
 import { AccountType } from '../../types/enums';
 import { ColorPicker } from '../shared/ColorPicker';
+import { Button } from '../ui/Button';
+import { Input, Select, Field } from '../ui/Input';
 
 type FormData = AccountCreateFormData | AccountUpdateFormData;
 
@@ -40,7 +42,7 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
           overdraftDueDayOfMonth: initialData.overdraftDueDayOfMonth,
           overdraftBalanceType: initialData.overdraftBalanceType,
         }
-      : { accountType: AccountType.GENERAL, color: '#6366f1', currency: 'USD', excludeFromStatistics: false },
+      : { accountType: AccountType.GENERAL, color: '#1a7f5a', currency: 'USD', excludeFromStatistics: false },
   });
 
   const accountType = watch('accountType');
@@ -60,106 +62,88 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
   }, [accountType, setValue]);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Account Name</label>
-        <input {...register('name')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
+      <Field label="Account name" error={errors.name?.message}>
+        <Input {...register('name')} placeholder="e.g. Commercial Bank — Savings" invalid={!!errors.name} />
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Account Type</label>
-        <select {...register('accountType')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      <Field label="Account type">
+        <Select {...register('accountType')}>
           <option value={AccountType.GENERAL}>General</option>
-          <option value={AccountType.CREDIT_ACCOUNT}>Credit Account</option>
-          <option value={AccountType.OVERDRAFT_ACCOUNT}>Overdraft Account</option>
-        </select>
-      </div>
+          <option value={AccountType.CREDIT_ACCOUNT}>Credit account</option>
+          <option value={AccountType.OVERDRAFT_ACCOUNT}>Overdraft account</option>
+        </Select>
+      </Field>
 
       {mode === 'create' && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Initial Amount</label>
-          <input {...register('initialAmount', { valueAsNumber: true })} type="number" step="0.01" min="0" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="0.00" />
-        </div>
+        <Field label="Initial amount">
+          <Input {...register('initialAmount', { valueAsNumber: true })} type="number" step="0.01" min="0" placeholder="0.00" />
+        </Field>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
-          <input {...register('currency')} maxLength={3} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase" placeholder="USD" />
-          {errors.currency && <p className="text-xs text-red-500 mt-1">{errors.currency.message}</p>}
-        </div>
-        <div className="flex items-end">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input {...register('excludeFromStatistics')} type="checkbox" className="rounded" />
-            <span className="text-sm text-gray-600">Exclude from stats</span>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Currency" error={errors.currency?.message}>
+          <Input {...register('currency')} maxLength={3} className="uppercase" placeholder="USD" invalid={!!errors.currency} />
+        </Field>
+        <div className="flex items-end pb-2">
+          <label className="flex items-center gap-2 cursor-pointer text-[13px]">
+            <input {...register('excludeFromStatistics')} type="checkbox" className="w-[15px] h-[15px]" />
+            Exclude from stats
           </label>
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Color</label>
+      <Field label="Color" error={errors.color?.message}>
         <ColorPicker color={color} onChange={(c) => setValue('color', c)} />
-        {errors.color && <p className="text-xs text-red-500 mt-1">{errors.color.message}</p>}
-      </div>
+      </Field>
 
-      {/* Credit account fields */}
       {accountType === AccountType.CREDIT_ACCOUNT && (
-        <div className="border rounded-md p-4 space-y-4 bg-gray-50">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Credit Details</p>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Credit Card Limit</label>
-            <input {...register('creditCardLimit', { valueAsNumber: true })} type="number" step="0.01" min="0" className="w-full border rounded-md px-3 py-2 text-sm" />
-            {errors.creditCardLimit && <p className="text-xs text-red-500 mt-1">{errors.creditCardLimit.message}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Due Day of Month</label>
-              <input {...register('creditDueDayOfMonth', { valueAsNumber: true })} type="number" min="1" max="31" className="w-full border rounded-md px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Balance Type</label>
-              <select {...register('creditBalanceType')} className="w-full border rounded-md px-3 py-2 text-sm">
-                <option value="">Select...</option>
-                <option value="AVAILABLE_CREDIT">Available Credit</option>
-                <option value="CURRENT_BALANCE">Current Balance</option>
-              </select>
-            </div>
+        <div className="bg-line-soft rounded-input p-4 grid gap-3.5">
+          <p className="text-[11px] font-semibold text-muted uppercase tracking-wider m-0">Credit details</p>
+          <Field label="Credit card limit" error={errors.creditCardLimit?.message}>
+            <Input {...register('creditCardLimit', { valueAsNumber: true })} type="number" step="0.01" min="0" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Due day of month">
+              <Input {...register('creditDueDayOfMonth', { valueAsNumber: true })} type="number" min="1" max="31" />
+            </Field>
+            <Field label="Balance type">
+              <Select {...register('creditBalanceType')}>
+                <option value="">Select…</option>
+                <option value="AVAILABLE_CREDIT">Available credit</option>
+                <option value="CURRENT_BALANCE">Current balance</option>
+              </Select>
+            </Field>
           </div>
         </div>
       )}
 
-      {/* Overdraft account fields */}
       {accountType === AccountType.OVERDRAFT_ACCOUNT && (
-        <div className="border rounded-md p-4 space-y-4 bg-gray-50">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Overdraft Details</p>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Overdraft Limit</label>
-            <input {...register('overdraftLimit', { valueAsNumber: true })} type="number" step="0.01" min="0" className="w-full border rounded-md px-3 py-2 text-sm" />
-            {errors.overdraftLimit && <p className="text-xs text-red-500 mt-1">{errors.overdraftLimit.message}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Due Day of Month</label>
-              <input {...register('overdraftDueDayOfMonth', { valueAsNumber: true })} type="number" min="1" max="31" className="w-full border rounded-md px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Balance Type</label>
-              <select {...register('overdraftBalanceType')} className="w-full border rounded-md px-3 py-2 text-sm">
-                <option value="">Select...</option>
-                <option value="AVAILABLE_OVERDRAFT">Available Overdraft</option>
-                <option value="CURRENT_BALANCE">Current Balance</option>
-              </select>
-            </div>
+        <div className="bg-line-soft rounded-input p-4 grid gap-3.5">
+          <p className="text-[11px] font-semibold text-muted uppercase tracking-wider m-0">Overdraft details</p>
+          <Field label="Overdraft limit" error={errors.overdraftLimit?.message}>
+            <Input {...register('overdraftLimit', { valueAsNumber: true })} type="number" step="0.01" min="0" />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Due day of month">
+              <Input {...register('overdraftDueDayOfMonth', { valueAsNumber: true })} type="number" min="1" max="31" />
+            </Field>
+            <Field label="Balance type">
+              <Select {...register('overdraftBalanceType')}>
+                <option value="">Select…</option>
+                <option value="AVAILABLE_OVERDRAFT">Available overdraft</option>
+                <option value="CURRENT_BALANCE">Current balance</option>
+              </Select>
+            </Field>
           </div>
         </div>
       )}
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors">Cancel</button>
-        <button type="submit" disabled={isSubmitting || isLoading} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors">
-          {mode === 'create' ? 'Create Account' : 'Save Changes'}
-        </button>
+      <div className="flex justify-end gap-2.5 pt-1">
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting || isLoading}>
+          {mode === 'create' ? 'Create account' : 'Save changes'}
+        </Button>
       </div>
     </form>
   );

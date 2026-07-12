@@ -4,10 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { recordSchema, RecordFormData } from '../../schemas/recordSchema';
 import { FinancialRecordResponse } from '../../types/record';
 import { TemplateResponse } from '../../types/template';
+import { RecordType } from '../../types/enums';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useLabels } from '../../hooks/useLabels';
 import { MultiSelect } from '../shared/MultiSelect';
+import { Button } from '../ui/Button';
+import { Input, Select, Textarea, Field } from '../ui/Input';
+import { SegmentedControl } from '../ui/SegmentedControl';
 
 type FormMode = 'create' | 'edit' | 'template';
 
@@ -82,13 +86,9 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
   const recordType = watch('recordType');
   const labelIds = watch('labelIds') || [];
 
-  // Filter categories based on recordType
   const filteredCategories =
-    recordType === 'TRANSFER'
-      ? []
-      : allCategories.filter((c) => c.categoryType === recordType);
+    recordType === 'TRANSFER' ? [] : allCategories.filter((c) => c.categoryType === recordType);
 
-  // Reset conditional fields when recordType changes
   useEffect(() => {
     if (recordType === 'TRANSFER') {
       setValue('categoryId', undefined);
@@ -99,156 +99,141 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
     }
   }, [recordType, setValue]);
 
-  // Lock fields in template mode
   const isTemplateMode = mode === 'template';
-  const lockableFields = isTemplateMode;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      {/* Record Type */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-        <select {...register('recordType')} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100">
-          <option value="EXPENSE">Expense</option>
-          <option value="INCOME">Income</option>
-          <option value="TRANSFER">Transfer</option>
-        </select>
+    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
+      {/* Record type */}
+      {isTemplateMode ? (
+        <Field label="Type">
+          <Input value={recordType.charAt(0) + recordType.slice(1).toLowerCase()} disabled />
+        </Field>
+      ) : (
+        <SegmentedControl<RecordType>
+          options={[
+            { value: 'EXPENSE', label: 'Expense' },
+            { value: 'INCOME', label: 'Income' },
+            { value: 'TRANSFER', label: 'Transfer' },
+          ]}
+          value={recordType}
+          onChange={(v) => setValue('recordType', v, { shouldValidate: true })}
+        />
+      )}
+
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Amount" error={errors.amount?.message} className="col-span-2">
+          <Input
+            {...register('amount', { valueAsNumber: true })}
+            type="number"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            invalid={!!errors.amount}
+          />
+        </Field>
+        <Field label="Currency" error={errors.currency?.message}>
+          <Input {...register('currency')} maxLength={3} className="uppercase" invalid={!!errors.currency} />
+        </Field>
       </div>
 
-      {/* Amount & Currency row */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
-          <input {...register('amount', { valueAsNumber: true })} type="number" step="0.01" min="0.01" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
-          <input {...register('currency')} maxLength={3} className="w-full border rounded-md px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
-
-      {/* Account(s) */}
       {recordType !== 'TRANSFER' ? (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Account</label>
-          <select {...register('accountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">Select account...</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
-            ))}
-          </select>
-          {errors.accountId && <p className="text-xs text-red-500 mt-1">{errors.accountId.message}</p>}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Account" error={errors.accountId?.message}>
+            <Select {...register('accountId', { valueAsNumber: true })} invalid={!!errors.accountId}>
+              <option value="">Select account…</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Category" error={errors.categoryId?.message}>
+            <Select {...register('categoryId', { valueAsNumber: true })} disabled={isTemplateMode} invalid={!!errors.categoryId}>
+              <option value="">Select category…</option>
+              {filteredCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
+              ))}
+            </Select>
+          </Field>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">From Account</label>
-            <select {...register('accountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">Select...</option>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="From account" error={errors.accountId?.message}>
+            <Select {...register('accountId', { valueAsNumber: true })} invalid={!!errors.accountId}>
+              <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
-            </select>
-            {errors.accountId && <p className="text-xs text-red-500 mt-1">{errors.accountId.message}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">To Account</label>
-            <select {...register('toAccountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">Select...</option>
+            </Select>
+          </Field>
+          <Field label="To account" error={errors.toAccountId?.message}>
+            <Select {...register('toAccountId', { valueAsNumber: true })} invalid={!!errors.toAccountId}>
+              <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
-            </select>
-            {errors.toAccountId && <p className="text-xs text-red-500 mt-1">{errors.toAccountId.message}</p>}
-          </div>
+            </Select>
+          </Field>
         </div>
       )}
 
-      {/* Category (hidden for transfers) */}
-      {recordType !== 'TRANSFER' && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-          <select {...register('categoryId', { valueAsNumber: true })} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100">
-            <option value="">Select category...</option>
-            {filteredCategories.map((c) => (
-              <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
-            ))}
-          </select>
-          {errors.categoryId && <p className="text-xs text-red-500 mt-1">{errors.categoryId.message}</p>}
-        </div>
-      )}
-
-      {/* Date & Time */}
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-          <input {...register('recordDate')} type="date" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          {errors.recordDate && <p className="text-xs text-red-500 mt-1">{errors.recordDate.message}</p>}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-          <input {...register('recordTime')} type="time" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Date" error={errors.recordDate?.message}>
+          <Input {...register('recordDate')} type="date" invalid={!!errors.recordDate} />
+        </Field>
+        <Field label="Time">
+          <Input {...register('recordTime')} type="time" />
+        </Field>
       </div>
 
-      {/* Labels */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Labels</label>
+      <Field label="Labels">
         <MultiSelect labels={labels} selectedIds={labelIds} onChange={(ids) => setValue('labelIds', ids)} />
-      </div>
+      </Field>
 
-      {/* Payment Status */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Payment Status</label>
-        <select {...register('paymentStatus')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <option value="CLEARED">Cleared</option>
-          <option value="PENDING">Pending</option>
-          <option value="FAILED">Failed</option>
-        </select>
-      </div>
-
-      {/* Payer & Payment Type (hidden for transfers) */}
-      {recordType !== 'TRANSFER' && (
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payer</label>
-            <input {...register('payer')} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100" placeholder="Optional" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Type</label>
-            <select {...register('paymentType')} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100">
-              <option value="">Select...</option>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Payment status">
+          <Select {...register('paymentStatus')}>
+            <option value="CLEARED">Cleared</option>
+            <option value="PENDING">Pending</option>
+            <option value="FAILED">Failed</option>
+          </Select>
+        </Field>
+        {recordType !== 'TRANSFER' && (
+          <Field label="Payment type">
+            <Select {...register('paymentType')} disabled={isTemplateMode}>
+              <option value="">Select…</option>
               <option value="CASH">Cash</option>
-              <option value="CREDIT_CARD">Credit Card</option>
-              <option value="DEBIT_CARD">Debit Card</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="DIGITAL_WALLET">Digital Wallet</option>
+              <option value="CREDIT_CARD">Credit card</option>
+              <option value="DEBIT_CARD">Debit card</option>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="DIGITAL_WALLET">Digital wallet</option>
               <option value="OTHER">Other</option>
-            </select>
-          </div>
-        </div>
+            </Select>
+          </Field>
+        )}
+      </div>
+
+      {recordType !== 'TRANSFER' && (
+        <Field label="Payer">
+          <Input {...register('payer')} disabled={isTemplateMode} placeholder="Optional" />
+        </Field>
       )}
 
-      {/* Note */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Note</label>
-        <textarea {...register('note')} rows={2} disabled={lockableFields} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100" placeholder="Optional note..." />
-      </div>
+      <Field label="Note">
+        <Textarea {...register('note')} rows={2} disabled={isTemplateMode} placeholder="e.g. Groceries at Keells" />
+      </Field>
 
-      {/* Save as template (create mode only) */}
       {mode === 'create' && (
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input {...register('canCreateTemplate')} type="checkbox" className="rounded" />
-          <span className="text-sm text-gray-600">Save as template after creation</span>
+        <label className="flex items-center gap-2 cursor-pointer text-[13px]">
+          <input {...register('canCreateTemplate')} type="checkbox" className="w-[15px] h-[15px]" />
+          Save as template
         </label>
       )}
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">Cancel</button>
-        <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50">
-          {mode === 'create' ? 'Create Record' : mode === 'edit' ? 'Save Changes' : 'Create from Template'}
-        </button>
+      <div className="flex justify-end gap-2.5 pt-1">
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {mode === 'create' ? 'Save record' : mode === 'edit' ? 'Save changes' : 'Create record'}
+        </Button>
       </div>
     </form>
   );

@@ -1,16 +1,30 @@
 import { useState } from 'react';
+import { Plus, Tag, Pencil, X } from 'lucide-react';
 import { useLabels, useCreateLabel, useUpdateLabel, useDeleteLabel, useUsedLabels, useUnusedLabels } from '../hooks/useLabels';
+import { useUiStore } from '../stores/uiStore';
 import { LabelForm } from '../components/forms/LabelForm';
 import { ConfirmModal } from '../components/shared/ConfirmModal';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { Modal } from '../components/ui/Modal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { LabelResponse } from '../types/label';
+import { cn } from '../lib/cn';
 
 type Tab = 'all' | 'used' | 'unused';
+
+const tabs: { key: Tab; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'used', label: 'Used' },
+  { key: 'unused', label: 'Unused' },
+];
 
 export function Labels() {
   const [tab, setTab] = useState<Tab>('all');
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<{ type: 'create' | 'edit'; label?: LabelResponse } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const showToast = useUiStore((s) => s.showToast);
 
   const allLabels = useLabels();
   const usedLabels = useUsedLabels();
@@ -30,12 +44,14 @@ export function Labels() {
   const handleCreate = async (data: { name: string; color: string }) => {
     await createLabel.mutateAsync(data);
     setModal(null);
+    showToast('Label created');
   };
 
   const handleUpdate = async (data: { name: string; color: string }) => {
     if (modal?.label) {
       await updateLabel.mutateAsync({ id: modal.label.id, body: data });
       setModal(null);
+      showToast('Label updated');
     }
   };
 
@@ -43,92 +59,109 @@ export function Labels() {
     if (deleteId !== null) {
       await deleteLabel.mutateAsync(deleteId);
       setDeleteId(null);
+      showToast('Label deleted');
     }
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Labels</h1>
-        <button onClick={() => setModal({ type: 'create' })} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors">
-          New Label
-        </button>
+    <div className="max-w-[800px] mx-auto">
+      <div className="flex items-center justify-between gap-3 mb-5">
+        <h1 className="text-[22px] font-bold tracking-tight m-0">Labels</h1>
+        <Button onClick={() => setModal({ type: 'create' })}>
+          <Plus size={14} strokeWidth={2.5} />
+          New label
+        </Button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 mb-4">
-        {([
-          { key: 'all' as Tab, label: 'All' },
-          { key: 'used', label: 'Used' },
-          { key: 'unused', label: 'Unused' },
-        ] as { key: Tab; label: string }[]).map((t) => (
+      <div className="flex gap-1.5 mb-3.5">
+        {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-3 py-1 text-sm rounded-full transition-colors ${
-              tab === t.key ? 'bg-indigo-100 text-indigo-700 font-medium' : 'text-gray-500 hover:bg-gray-100'
-            }`}
+            className={cn(
+              'border-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer transition-colors',
+              tab === t.key ? 'bg-accent-soft text-accent' : 'bg-transparent text-muted hover:bg-line-soft'
+            )}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      <input
+      <Input
         type="text"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search labels..."
-        className="w-full border rounded-md px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        placeholder="Search labels…"
+        className="mb-3.5"
       />
 
       {isLoading ? (
-        <div className="flex flex-wrap gap-2">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-7 w-20 bg-gray-100 rounded-full animate-pulse" />)}
+        <div className="flex flex-wrap gap-2.5">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-10 w-28 bg-line-soft rounded-full animate-pulse" />
+          ))}
         </div>
       ) : displayed.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border">
-          <p className="text-gray-500 text-sm">No labels found.</p>
-        </div>
+        <EmptyState
+          icon={Tag}
+          title="No labels found"
+          description="Labels let you tag records across categories — like work, family or travel."
+          action={
+            <Button onClick={() => setModal({ type: 'create' })}>
+              <Plus size={14} strokeWidth={2.5} />
+              New label
+            </Button>
+          }
+        />
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5">
           {displayed.map((label) => (
             <div
               key={label.id}
-              className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-white text-sm font-medium"
-              style={{ backgroundColor: label.color }}
+              className="inline-flex items-center gap-2 bg-surface rounded-full shadow-card py-2 pl-3.5 pr-2"
             >
-              {label.name}
-              <div className="hidden group-hover:flex gap-1 ml-1">
-                <button onClick={() => setModal({ type: 'edit', label })} className="text-white/70 hover:text-white text-xs">✎</button>
-                <button onClick={() => setDeleteId(label.id)} className="text-white/70 hover:text-white text-xs">×</button>
-              </div>
+              <span className="w-[9px] h-[9px] rounded-full" style={{ backgroundColor: label.color }} />
+              <span className="text-[13px] font-semibold">{label.name}</span>
+              <button
+                onClick={() => setModal({ type: 'edit', label })}
+                title="Edit"
+                className="border-none bg-line-soft text-muted hover:text-accent w-[26px] h-[26px] rounded-full cursor-pointer inline-flex items-center justify-center transition-colors"
+              >
+                <Pencil size={12} />
+              </button>
+              <button
+                onClick={() => setDeleteId(label.id)}
+                title="Delete"
+                className="border-none bg-line-soft text-muted hover:text-danger w-[26px] h-[26px] rounded-full cursor-pointer inline-flex items-center justify-center transition-colors"
+              >
+                <X size={12} />
+              </button>
             </div>
           ))}
         </div>
       )}
 
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setModal(null)} />
-          <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              {modal.type === 'create' ? 'New Label' : 'Edit Label'}
-            </h2>
-            <LabelForm
-              initialData={modal.label}
-              onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
-              onCancel={() => setModal(null)}
-            />
-          </div>
-        </div>
-      )}
+      <Modal
+        isOpen={modal !== null}
+        onClose={() => setModal(null)}
+        title={modal?.type === 'create' ? 'New label' : 'Edit label'}
+        maxWidth="max-w-[400px]"
+      >
+        {modal && (
+          <LabelForm
+            initialData={modal.label}
+            onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
+            onCancel={() => setModal(null)}
+          />
+        )}
+      </Modal>
 
       <ConfirmModal
         isOpen={deleteId !== null}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
-        title="Delete Label"
+        title="Delete label"
         message="Are you sure you want to delete this label?"
       />
     </div>

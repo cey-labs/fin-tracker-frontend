@@ -6,7 +6,11 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { usersApi } from '../api/endpoints/users';
 import { useAuthStore } from '../stores/authStore';
+import { useUiStore } from '../stores/uiStore';
 import { ConfirmModal } from '../components/shared/ConfirmModal';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Input, Field } from '../components/ui/Input';
 
 const profileSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
@@ -19,6 +23,9 @@ type ProfileFormData = z.infer<typeof profileSchema>;
 export function Settings() {
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
+  const privacyMode = useUiStore((s) => s.privacyMode);
+  const togglePrivacy = useUiStore((s) => s.togglePrivacy);
+  const showToast = useUiStore((s) => s.showToast);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: user, isLoading } = useQuery({ queryKey: ['user', 'me'], queryFn: usersApi.getMe });
@@ -43,6 +50,7 @@ export function Settings() {
 
   const onSubmit = async (data: ProfileFormData) => {
     await updateUser.mutateAsync(data);
+    showToast('Profile saved');
   };
 
   const handleDeleteAccount = async () => {
@@ -53,66 +61,65 @@ export function Settings() {
 
   if (isLoading) {
     return (
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div className="h-8 w-32 bg-gray-200 rounded animate-pulse" />
-        <div className="bg-white border rounded-lg p-6 space-y-4">
-          {[1, 2, 3].map((i) => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
-        </div>
+      <div className="max-w-[620px] mx-auto space-y-4">
+        <div className="h-8 w-32 bg-line-soft rounded-input animate-pulse" />
+        <div className="h-72 bg-line-soft rounded-card animate-pulse" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Settings</h1>
+    <div className="max-w-[620px] mx-auto">
+      <h1 className="text-[22px] font-bold tracking-tight m-0 mb-5">Settings</h1>
 
       {/* Profile */}
-      <div className="bg-white border rounded-lg p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Profile</h2>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <Card className="p-5 mb-4">
+        <h3 className="text-base font-semibold m-0 mb-3.5">Profile</h3>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
+          <Field label="Name" error={errors.name?.message}>
+            <Input {...register('name')} invalid={!!errors.name} />
+          </Field>
+          <Field label="Email" error={errors.email?.message}>
+            <Input {...register('email')} type="email" invalid={!!errors.email} />
+          </Field>
+          <Field label="Date of birth" error={errors.dateOfBirth?.message} hint={user ? `Age: ${user.age}` : undefined}>
+            <Input {...register('dateOfBirth')} type="date" invalid={!!errors.dateOfBirth} />
+          </Field>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-            <input {...register('name')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
+            <Button type="submit" disabled={isSubmitting || !isDirty}>Save profile</Button>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input {...register('email')} type="email" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
-            <input {...register('dateOfBirth')} type="date" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            {errors.dateOfBirth && <p className="text-xs text-red-500 mt-1">{errors.dateOfBirth.message}</p>}
-          </div>
-          {user && (
-            <p className="text-sm text-gray-500">Age: <span className="font-medium">{user.age}</span></p>
-          )}
-          <button type="submit" disabled={isSubmitting || !isDirty} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50 transition-colors">
-            Save Profile
-          </button>
         </form>
-      </div>
+      </Card>
 
-      {/* Danger Zone */}
-      <div className="border border-red-200 rounded-lg p-6 bg-red-50">
-        <h2 className="text-lg font-semibold text-red-800 mb-2">Danger Zone</h2>
-        <p className="text-sm text-red-600 mb-4">
-          Once you delete your account, all associated data including accounts, records, categories, labels, and templates will be permanently removed.
+      {/* Preferences */}
+      <Card className="p-5 mb-4">
+        <h3 className="text-base font-semibold m-0 mb-1.5">Privacy</h3>
+        <p className="text-[13px] text-muted m-0 mb-3.5 leading-relaxed">
+          Privacy mode hides all amounts across the app — useful when someone is looking over your shoulder.
         </p>
-        <button onClick={() => setShowDeleteConfirm(true)} className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700 transition-colors">
-          Delete Account
-        </button>
+        <label className="flex items-center gap-2 cursor-pointer text-[13px] font-medium">
+          <input type="checkbox" checked={privacyMode} onChange={togglePrivacy} className="w-[15px] h-[15px]" />
+          Hide amounts
+        </label>
+      </Card>
+
+      {/* Danger zone */}
+      <div className="bg-surface border-[1.5px] border-danger/25 rounded-card p-5">
+        <h3 className="text-base font-semibold text-danger m-0 mb-1.5">Danger zone</h3>
+        <p className="text-[13px] text-muted m-0 mb-3.5 leading-relaxed">
+          Deleting your account permanently removes all accounts, records, categories, labels and templates.
+          This cannot be undone.
+        </p>
+        <Button variant="danger" onClick={() => setShowDeleteConfirm(true)}>Delete account</Button>
       </div>
 
       <ConfirmModal
         isOpen={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
         onConfirm={handleDeleteAccount}
-        title="Delete Account"
+        title="Delete account"
         message="This will permanently delete your account and all associated data including accounts, records, categories, labels, and templates. This action cannot be undone."
-        confirmLabel="Delete My Account"
+        confirmLabel="Delete my account"
       />
     </div>
   );

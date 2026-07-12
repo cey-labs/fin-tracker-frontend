@@ -1,19 +1,83 @@
 @import "tailwindcss";
 
-* {
-  box-sizing: border-box;
+@theme {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-ink: #292524;
+  --color-muted: #78716c;
+  --color-faint: #a8a29e;
+  --color-line: #e7e0d6;
+  --color-line-soft: #f3efe8;
+
+  --color-accent: #1a7f5a;
+  --color-accent-hover: #166b4c;
+  --color-accent-soft: #e5f3ec;
+
+  --color-income: #15803d;
+  --color-income-soft: #e3f2e7;
+  --color-expense: #c2410c;
+  --color-expense-soft: #fbeee4;
+  --color-warn: #a05a12;
+  --color-warn-soft: #fdf0e0;
+  --color-danger: #b42318;
+  --color-danger-soft: #fbe9ec;
+  --color-transfer: #3b5bad;
+  --color-transfer-soft: #e8ecf6;
+
+  --radius-input: 10px;
+  --radius-card: 14px;
+  --radius-modal: 18px;
+
+  --shadow-card: 0 2px 8px rgba(120, 100, 70, 0.08);
+  --shadow-modal: 0 12px 40px rgba(41, 37, 36, 0.25);
+  --shadow-fab: 0 4px 10px rgba(26, 127, 90, 0.35);
+
+  --animate-fade-up: fade-up 0.25s ease;
+  --animate-pop-in: pop-in 0.2s ease;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+::placeholder {
+  color: var(--color-faint);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator,
 input[type="month"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-accent);
 }

@@ -1,18 +1,36 @@
 import { useState } from 'react';
+import { Plus, Shapes } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '../hooks/useCategories';
+import { useUiStore } from '../stores/uiStore';
+import { categoriesApi } from '../api/endpoints/categories';
 import { CategoryForm } from '../components/forms/CategoryForm';
 import { ConfirmModal } from '../components/shared/ConfirmModal';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
+import { Input } from '../components/ui/Input';
+import { Modal } from '../components/ui/Modal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { CategoryResponse } from '../types/category';
-import { categoriesApi } from '../api/endpoints/categories';
-import { useQuery } from '@tanstack/react-query';
+import { cn } from '../lib/cn';
 
 type Tab = 'all' | 'expense' | 'income' | 'custom' | 'system';
+
+const tabs: { key: Tab; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'expense', label: 'Expense' },
+  { key: 'income', label: 'Income' },
+  { key: 'custom', label: 'Custom' },
+  { key: 'system', label: 'System' },
+];
 
 export function Categories() {
   const [tab, setTab] = useState<Tab>('all');
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<{ type: 'create' | 'edit'; category?: CategoryResponse } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const showToast = useUiStore((s) => s.showToast);
 
   const allCategories = useCategories();
   const expenseCategories = useQuery({ queryKey: ['categories', 'expense'], queryFn: () => categoriesApi.getByType('expense') });
@@ -33,14 +51,16 @@ export function Categories() {
     : rawData;
 
   const handleCreate = async (data: { name: string; categoryType: string; color: string; icon?: string }) => {
-    await createCategory.mutateAsync(data as any);
+    await createCategory.mutateAsync(data as Parameters<typeof createCategory.mutateAsync>[0]);
     setModal(null);
+    showToast('Category created');
   };
 
   const handleUpdate = async (data: { name: string; categoryType: string; color: string; icon?: string }) => {
     if (modal?.category) {
-      await updateCategory.mutateAsync({ id: modal.category.id, body: data as any });
+      await updateCategory.mutateAsync({ id: modal.category.id, body: data as never });
       setModal(null);
+      showToast('Category updated');
     }
   };
 
@@ -48,102 +68,104 @@ export function Categories() {
     if (deleteId !== null) {
       await deleteCategory.mutateAsync(deleteId);
       setDeleteId(null);
+      showToast('Category deleted');
     }
   };
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'all', label: 'All' },
-    { key: 'expense', label: 'Expense' },
-    { key: 'income', label: 'Income' },
-    { key: 'custom', label: 'Custom' },
-    { key: 'system', label: 'System' },
-  ];
-
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Categories</h1>
-        <button onClick={() => setModal({ type: 'create' })} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors">
-          New Category
-        </button>
+    <div className="max-w-[800px] mx-auto">
+      <div className="flex items-center justify-between gap-3 mb-5">
+        <h1 className="text-[22px] font-bold tracking-tight m-0">Categories</h1>
+        <Button onClick={() => setModal({ type: 'create' })}>
+          <Plus size={14} strokeWidth={2.5} />
+          New category
+        </Button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 mb-4 flex-wrap">
+      <div className="flex gap-1.5 mb-3.5 flex-wrap">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`px-3 py-1 text-sm rounded-full transition-colors ${
-              tab === t.key ? 'bg-indigo-100 text-indigo-700 font-medium' : 'text-gray-500 hover:bg-gray-100'
-            }`}
+            className={cn(
+              'border-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer transition-colors',
+              tab === t.key ? 'bg-accent-soft text-accent' : 'bg-transparent text-muted hover:bg-line-soft'
+            )}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      {/* Search */}
-      <input
+      <Input
         type="text"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search categories..."
-        className="w-full border rounded-md px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        placeholder="Search categories…"
+        className="mb-3.5"
       />
 
       {isLoading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => <div key={i} className="h-12 bg-gray-100 rounded animate-pulse" />)}
+        <div className="space-y-2">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-12 bg-line-soft rounded-xl animate-pulse" />
+          ))}
         </div>
       ) : displayed.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border">
-          <p className="text-gray-500 text-sm">No categories found.</p>
-        </div>
+        <EmptyState
+          icon={Shapes}
+          title="No categories found"
+          description="Create a category to organise your records."
+          action={
+            <Button onClick={() => setModal({ type: 'create' })}>
+              <Plus size={14} strokeWidth={2.5} />
+              New category
+            </Button>
+          }
+        />
       ) : (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           {displayed.map((cat) => (
-            <div key={cat.id} className="flex items-center gap-3 bg-white border rounded-md px-4 py-3">
-              <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
-              <span className="text-sm mr-1">{cat.icon}</span>
-              <span className="flex-1 text-sm font-medium text-gray-800">{cat.name}</span>
-              <span className={`text-xs px-2 py-0.5 rounded-full ${cat.categoryType === 'EXPENSE' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+            <Card key={cat.id} className="flex items-center gap-3 rounded-xl px-4 py-3">
+              <span className="w-[11px] h-[11px] rounded-full flex-none" style={{ backgroundColor: cat.color }} />
+              {cat.icon && <span className="text-sm">{cat.icon}</span>}
+              <span className="flex-1 text-[13px] font-semibold truncate">{cat.name}</span>
+              <Badge tone={cat.categoryType === 'EXPENSE' ? 'expense' : 'income'}>
                 {cat.categoryType.charAt(0) + cat.categoryType.slice(1).toLowerCase()}
-              </span>
+              </Badge>
               {cat.isSystemDefault ? (
-                <span className="text-xs text-gray-400 italic">System</span>
+                <span className="text-[11px] text-faint italic">System</span>
               ) : (
-                <div className="flex gap-2">
-                  <button onClick={() => setModal({ type: 'edit', category: cat })} className="text-xs text-gray-400 hover:text-indigo-600">Edit</button>
-                  <button onClick={() => setDeleteId(cat.id)} className="text-xs text-gray-400 hover:text-red-600">Delete</button>
+                <div className="flex gap-2.5">
+                  <button onClick={() => setModal({ type: 'edit', category: cat })} className="text-xs font-semibold text-muted hover:text-accent bg-transparent border-none cursor-pointer p-0">Edit</button>
+                  <button onClick={() => setDeleteId(cat.id)} className="text-xs font-semibold text-muted hover:text-danger bg-transparent border-none cursor-pointer p-0">Delete</button>
                 </div>
               )}
-            </div>
+            </Card>
           ))}
         </div>
       )}
 
-      {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setModal(null)} />
-          <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-              {modal.type === 'create' ? 'New Category' : 'Edit Category'}
-            </h2>
-            <CategoryForm
-              initialData={modal.category}
-              onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
-              onCancel={() => setModal(null)}
-            />
-          </div>
-        </div>
-      )}
+      <Modal
+        isOpen={modal !== null}
+        onClose={() => setModal(null)}
+        title={modal?.type === 'create' ? 'New category' : 'Edit category'}
+        maxWidth="max-w-[400px]"
+      >
+        {modal && (
+          <CategoryForm
+            initialData={modal.category}
+            onSubmit={modal.type === 'create' ? handleCreate : handleUpdate}
+            onCancel={() => setModal(null)}
+          />
+        )}
+      </Modal>
 
       <ConfirmModal
         isOpen={deleteId !== null}
         onClose={() => setDeleteId(null)}
         onConfirm={handleDelete}
-        title="Delete Category"
+        title="Delete category"
         message="Are you sure you want to delete this category?"
       />
     </div>

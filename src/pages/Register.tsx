@@ -3,6 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, Link } from 'react-router-dom';
 import { registerSchema, RegisterFormData } from '../schemas/authSchema';
 import { useRegister } from '../hooks/useAuth';
+import { AuthCard } from '../components/layout/AuthCard';
+import { Button } from '../components/ui/Button';
+import { Input, Field } from '../components/ui/Input';
 
 export function Register() {
   const navigate = useNavigate();
@@ -19,79 +22,34 @@ export function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-sm border p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Fin Tracker</h1>
-          <p className="text-sm text-gray-500 mt-1">Create a new account</p>
-        </div>
+    <AuthCard
+      subtitle="Create a new account"
+      error={register_.error ? 'Registration failed. Please try again.' : undefined}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
+        <Field label="Name" error={errors.name?.message}>
+          <Input {...register('name')} type="text" placeholder="Your name" invalid={!!errors.name} />
+        </Field>
+        <Field label="Email" error={errors.email?.message}>
+          <Input {...register('email')} type="email" placeholder="you@example.com" invalid={!!errors.email} />
+        </Field>
+        <Field label="Password" error={errors.password?.message}>
+          <Input {...register('password')} type="password" placeholder="Min. 8 characters" invalid={!!errors.password} />
+        </Field>
+        <Field label="Date of birth" error={errors.dateOfBirth?.message}>
+          <Input {...register('dateOfBirth')} type="date" invalid={!!errors.dateOfBirth} />
+        </Field>
+        <Button type="submit" disabled={isSubmitting} className="w-full mt-1.5 py-[11px]">
+          {isSubmitting ? 'Creating account…' : 'Create account'}
+        </Button>
+      </form>
 
-        {register_.error && (
-          <div className="bg-red-50 border border-red-200 rounded-md p-3 mb-4">
-            <p className="text-sm text-red-700">Registration failed. Please try again.</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-            <input
-              {...register('name')}
-              type="text"
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              placeholder="Your name"
-            />
-            {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              {...register('email')}
-              type="email"
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              placeholder="you@example.com"
-            />
-            {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <input
-              {...register('password')}
-              type="password"
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              placeholder="Min. 8 characters"
-            />
-            {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
-            <input
-              {...register('dateOfBirth')}
-              type="date"
-              className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            {errors.dateOfBirth && <p className="text-xs text-red-500 mt-1">{errors.dateOfBirth.message}</p>}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full bg-indigo-600 text-white rounded-md py-2 text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-          >
-            {isSubmitting ? 'Creating account...' : 'Create Account'}
-          </button>
-        </form>
-
-        <p className="text-center text-sm text-gray-500 mt-6">
-          Already have an account?{' '}
-          <Link to="/login" className="text-indigo-600 hover:underline font-medium">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="text-center text-[13px] text-muted mt-[18px] mb-0">
+        Already have an account?{' '}
+        <Link to="/login" className="text-accent font-semibold no-underline hover:text-accent-hover">
+          Sign in
+        </Link>
+      </p>
+    </AuthCard>
   );
 }

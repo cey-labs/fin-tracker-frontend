@@ -3,10 +3,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { templateSchema, TemplateFormData } from '../../schemas/templateSchema';
 import { TemplateResponse } from '../../types/template';
+import { RecordType } from '../../types/enums';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useLabels } from '../../hooks/useLabels';
 import { MultiSelect } from '../shared/MultiSelect';
+import { Button } from '../ui/Button';
+import { Input, Select, Textarea, Field } from '../ui/Input';
+import { SegmentedControl } from '../ui/SegmentedControl';
 
 interface TemplateFormProps {
   initialData?: TemplateResponse;
@@ -60,110 +64,104 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
   }, [recordType, setValue]);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Template Name</label>
-        <input {...register('name')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
+      <Field label="Template name" error={errors.name?.message}>
+        <Input {...register('name')} placeholder="e.g. Monthly rent" invalid={!!errors.name} />
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-        <select {...register('recordType')} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <option value="EXPENSE">Expense</option>
-          <option value="INCOME">Income</option>
-          <option value="TRANSFER">Transfer</option>
-        </select>
-      </div>
+      <SegmentedControl<RecordType>
+        options={[
+          { value: 'EXPENSE', label: 'Expense' },
+          { value: 'INCOME', label: 'Income' },
+          { value: 'TRANSFER', label: 'Transfer' },
+        ]}
+        value={recordType}
+        onChange={(v) => setValue('recordType', v, { shouldValidate: true })}
+      />
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Amount (optional)</label>
-        <input {...register('amount', { valueAsNumber: true })} type="number" step="0.01" min="0.01" className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Can be overridden at use time" />
-      </div>
+      <Field label="Amount" error={errors.amount?.message} hint="Optional — can be set when using the template">
+        <Input
+          {...register('amount', { setValueAs: (v) => (v === '' || v === null ? undefined : Number(v)) })}
+          type="number"
+          step="0.01"
+          min="0.01"
+          placeholder="0.00"
+          invalid={!!errors.amount}
+        />
+      </Field>
 
-      {/* Account(s) */}
       {recordType !== 'TRANSFER' ? (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Account (optional)</label>
-          <select {...register('accountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">Select account...</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
-            ))}
-          </select>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Account">
+            <Select {...register('accountId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}>
+              <option value="">Select account…</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Category">
+            <Select {...register('categoryId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}>
+              <option value="">Select category…</option>
+              {filteredCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
+              ))}
+            </Select>
+          </Field>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">From Account</label>
-            <select {...register('accountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm">
-              <option value="">Select...</option>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="From account">
+            <Select {...register('accountId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}>
+              <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">To Account</label>
-            <select {...register('toAccountId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm">
-              <option value="">Select...</option>
+            </Select>
+          </Field>
+          <Field label="To account" error={errors.toAccountId?.message}>
+            <Select {...register('toAccountId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })} invalid={!!errors.toAccountId}>
+              <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
-            </select>
-            {errors.toAccountId && <p className="text-xs text-red-500 mt-1">{errors.toAccountId.message}</p>}
-          </div>
+            </Select>
+          </Field>
         </div>
       )}
 
-      {recordType !== 'TRANSFER' && (
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-          <select {...register('categoryId', { valueAsNumber: true })} className="w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">Select category...</option>
-            {filteredCategories.map((c) => (
-              <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Labels</label>
+      <Field label="Labels">
         <MultiSelect labels={labels} selectedIds={labelIds} onChange={(ids) => setValue('labelIds', ids)} />
-      </div>
+      </Field>
 
       {recordType !== 'TRANSFER' && (
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payer</label>
-            <input {...register('payer')} className="w-full border rounded-md px-3 py-2 text-sm" placeholder="Optional" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Payment Type</label>
-            <select {...register('paymentType')} className="w-full border rounded-md px-3 py-2 text-sm">
-              <option value="">Select...</option>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Payer">
+            <Input {...register('payer')} placeholder="Optional" />
+          </Field>
+          <Field label="Payment type">
+            <Select {...register('paymentType', { setValueAs: (v) => (v === '' ? undefined : v) })}>
+              <option value="">Select…</option>
               <option value="CASH">Cash</option>
-              <option value="CREDIT_CARD">Credit Card</option>
-              <option value="DEBIT_CARD">Debit Card</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="DIGITAL_WALLET">Digital Wallet</option>
+              <option value="CREDIT_CARD">Credit card</option>
+              <option value="DEBIT_CARD">Debit card</option>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="DIGITAL_WALLET">Digital wallet</option>
               <option value="OTHER">Other</option>
-            </select>
-          </div>
+            </Select>
+          </Field>
         </div>
       )}
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Note</label>
-        <textarea {...register('note')} rows={2} className="w-full border rounded-md px-3 py-2 text-sm" placeholder="Optional note..." />
-      </div>
+      <Field label="Note">
+        <Textarea {...register('note')} rows={2} placeholder="Optional note…" />
+      </Field>
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">Cancel</button>
-        <button type="submit" disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 disabled:opacity-50">
-          {initialData ? 'Save Changes' : 'Create Template'}
-        </button>
+      <div className="flex justify-end gap-2.5 pt-1">
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {initialData ? 'Save changes' : 'Create template'}
+        </Button>
       </div>
     </form>
   );

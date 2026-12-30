@@ -1,12 +1,10 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../stores/authStore';
+import { refreshSession } from './session';
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
 });
-
-let isRefreshing = false;
-let refreshPromise: Promise<string> | null = null;
 
 // Request interceptor — attach Bearer token
 client.interceptors.request.use((config) => {
@@ -28,32 +26,7 @@ client.interceptors.response.use(undefined, async (error) => {
   originalConfig._retry = true;
 
   try {
-    let newToken: string;
-
-    if (isRefreshing && refreshPromise) {
-      newToken = await refreshPromise;
-    } else {
-      isRefreshing = true;
-      refreshPromise = (async () => {
-        const refreshToken = useAuthStore.getState().refreshToken;
-        if (!refreshToken) throw new Error('No refresh token');
-
-        const res = await axios.post<{ accessToken: string }>(
-          `${import.meta.env.VITE_API_BASE_URL}/api/auth/refresh`,
-          { refreshToken }
-        );
-        useAuthStore.getState().updateToken(res.data.accessToken);
-        return res.data.accessToken;
-      })();
-
-      try {
-        newToken = await refreshPromise;
-      } finally {
-        isRefreshing = false;
-        refreshPromise = null;
-      }
-    }
-
+    const newToken = await refreshSession();
     originalConfig.headers = { ...originalConfig.headers, Authorization: `Bearer ${newToken}` };
     return client(originalConfig);
   } catch {

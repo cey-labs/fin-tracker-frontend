@@ -8,14 +8,15 @@ interface AuthState {
   isAuthenticated: boolean;
   login: (response: AuthResponse) => void;
   logout: () => void;
-  updateToken: (accessToken: string) => void;
 }
 
 const REFRESH_TOKEN_KEY = 'fin_tracker_refresh_token';
 
+export const getStoredRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
+
 export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
-  refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY),
+  refreshToken: getStoredRefreshToken(),
   currentUser: null,
   isAuthenticated: false,
 
@@ -24,7 +25,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       accessToken: response.accessToken,
       refreshToken: response.refreshToken,
-      currentUser: response.user,
+      currentUser: { id: response.userId, name: response.name, email: response.email },
       isAuthenticated: true,
     });
   },
@@ -37,9 +38,5 @@ export const useAuthStore = create<AuthState>((set) => ({
       currentUser: null,
       isAuthenticated: false,
     });
-  },
-
-  updateToken: (accessToken: string) => {
-    set({ accessToken });
   },
 }));

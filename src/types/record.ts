@@ -30,7 +30,7 @@ export interface FinancialRecordUpdateRequest {
   labelIds?: number[];
   note?: string;
   payer?: string;
-  paymentType?: PaymentType;
+  paymentType?: PaymentType | null;
   paymentStatus?: PaymentStatus;
   recordDate: string;
   recordTime?: string;

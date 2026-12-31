@@ -79,6 +79,30 @@ test('edits a record that has blank fields, and can clear its note', async ({ pa
   await expect(table.getByText('A note to remove')).toHaveCount(0);
 });
 
+test('clears the payment type of a record', async ({ page, user }) => {
+  const { id: accountId } = await user.create('/api/accounts', account('Savings'));
+  await user.create('/api/records', {
+    accountId,
+    amount: 5,
+    currency: 'USD',
+    recordType: 'EXPENSE',
+    categoryId: 1,
+    recordDate: '2026-01-15',
+    paymentType: 'CARD',
+  });
+  await page.goto('/records');
+  const edit = page.locator('table').getByRole('button', { name: 'Edit' });
+  await edit.click();
+  await expect(field(page, 'paymentType')).toHaveValue('CARD');
+  await field(page, 'paymentType').selectOption('');
+  await submit(page);
+
+  await page.reload();
+  await edit.click();
+  await expect(field(page, 'amount')).toHaveValue('5');
+  await expect(field(page, 'paymentType')).toHaveValue('');
+});
+
 test('shows which required fields are missing', async ({ page, user }) => {
   await user.create('/api/accounts', account('Savings'));
   await page.goto('/records');

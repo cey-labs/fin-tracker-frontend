@@ -46,7 +46,7 @@ export function Records() {
         labelIds: data.labelIds,
         note: data.note,
         payer: data.payer,
-        paymentType: data.paymentType,
+        paymentType: data.paymentType ?? null, // null clears it; leaving it out would keep the old value
         paymentStatus: data.paymentStatus,
         recordDate: data.recordDate,
         recordTime: data.recordTime,

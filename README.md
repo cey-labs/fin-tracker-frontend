@@ -7,6 +7,19 @@ Currently, two official plugins are available:
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
 - [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
+## Browser tests
+
+The tests in `e2e` use the real backend. Start it on port 8080 first, using a local database because the tests create accounts, then run:
+
+```bash
+npx playwright install chromium   # first time only
+npm run test:e2e
+```
+
+Failed logins are limited per address, so running the tests many times within 15 minutes can block logins until the backend restarts.
+
+GitHub Actions runs lint, build and these tests on every pull request and on `main`, using the backend's latest `master`.
+
 ## React Compiler
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).

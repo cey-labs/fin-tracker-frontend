@@ -2,7 +2,7 @@ export interface UserResponse {
   id: number;
   name: string;
   email: string;
-  dateOfBirth: string;
+  dob: string | null; // called dateOfBirth in requests
   age: number;
 }
 

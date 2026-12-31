@@ -167,7 +167,15 @@ test('shows which required fields are missing', async ({ page, user }) => {
   await user.create('/api/accounts', account('Savings'));
   await page.goto('/records');
   await openNewRecord(page);
+  await field(page, 'currency').fill('US');
+  await page.getByRole('button', { name: 'Save record' }).click();
+
+  await expect(page.getByText('Amount is required')).toBeVisible();
+  await expect(page.getByText('Must be 3 letters')).toBeVisible();
+
+  // These are only checked once the other fields are valid
   await field(page, 'amount').fill('5');
+  await field(page, 'currency').fill('USD');
   await page.getByRole('button', { name: 'Save record' }).click();
 
   await expect(page.getByText('Account is required')).toBeVisible();

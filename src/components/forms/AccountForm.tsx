@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { accountCreateSchema, accountUpdateSchema, AccountCreateFormData, AccountUpdateFormData } from '../../schemas/accountSchema';
+import { accountCreateSchema, accountUpdateSchema, AccountCreateFormData, AccountFormInput, AccountUpdateFormData } from '../../schemas/accountSchema';
 import { AccountResponse } from '../../types/account';
 import { AccountType } from '../../types/enums';
 import { ColorPicker } from '../shared/ColorPicker';
@@ -26,7 +26,7 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({
+  } = useForm<AccountFormInput, unknown, FormData>({
     resolver: zodResolver(schema),
     defaultValues: initialData
       ? {

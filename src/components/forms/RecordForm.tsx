@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { recordSchema, RecordFormData } from '../../schemas/recordSchema';
+import { recordSchema, RecordFormData, RecordFormInput } from '../../schemas/recordSchema';
 import { FinancialRecordResponse } from '../../types/record';
 import { TemplateResponse } from '../../types/template';
 import { RecordType, paymentTypeLabels } from '../../types/enums';
@@ -78,7 +78,7 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<RecordFormData>({
+  } = useForm<RecordFormInput, unknown, RecordFormData>({
     resolver: zodResolver(recordSchema),
     defaultValues: getDefaults(mode, record, template) as RecordFormData,
   });

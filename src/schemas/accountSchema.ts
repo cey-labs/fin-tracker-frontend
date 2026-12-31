@@ -16,20 +16,20 @@ export const accountCreateSchema = z
     initialAmount: optionalField(z.number()).transform((amount): number | undefined => amount ?? 0),
     creditCardLimit: optionalField(z.number()),
     creditDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
-    creditBalanceType: optionalField(z.nativeEnum(CreditBalanceType)),
+    creditBalanceType: optionalField(z.enum(CreditBalanceType)),
     overdraftLimit: optionalField(z.number()),
     overdraftDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
-    overdraftBalanceType: optionalField(z.nativeEnum(OverdraftBalanceType)),
+    overdraftBalanceType: optionalField(z.enum(OverdraftBalanceType)),
   })
   .superRefine((data, ctx) => {
     if (data.accountType === AccountType.CREDIT_ACCOUNT) {
       if (data.creditCardLimit === undefined || data.creditCardLimit === null) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['creditCardLimit'], message: 'Credit card limit is required' });
+        ctx.addIssue({ code: 'custom', path: ['creditCardLimit'], message: 'Credit card limit is required' });
       }
     }
     if (data.accountType === AccountType.OVERDRAFT_ACCOUNT) {
       if (data.overdraftLimit === undefined || data.overdraftLimit === null) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['overdraftLimit'], message: 'Overdraft limit is required' });
+        ctx.addIssue({ code: 'custom', path: ['overdraftLimit'], message: 'Overdraft limit is required' });
       }
     }
   });
@@ -39,23 +39,24 @@ export const accountUpdateSchema = z
     ...baseFields,
     creditCardLimit: optionalField(z.number()),
     creditDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
-    creditBalanceType: optionalField(z.nativeEnum(CreditBalanceType)),
+    creditBalanceType: optionalField(z.enum(CreditBalanceType)),
     overdraftLimit: optionalField(z.number()),
     overdraftDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
-    overdraftBalanceType: optionalField(z.nativeEnum(OverdraftBalanceType)),
+    overdraftBalanceType: optionalField(z.enum(OverdraftBalanceType)),
   })
   .superRefine((data, ctx) => {
     if (data.accountType === AccountType.CREDIT_ACCOUNT) {
       if (data.creditCardLimit === undefined || data.creditCardLimit === null) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['creditCardLimit'], message: 'Credit card limit is required' });
+        ctx.addIssue({ code: 'custom', path: ['creditCardLimit'], message: 'Credit card limit is required' });
       }
     }
     if (data.accountType === AccountType.OVERDRAFT_ACCOUNT) {
       if (data.overdraftLimit === undefined || data.overdraftLimit === null) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['overdraftLimit'], message: 'Overdraft limit is required' });
+        ctx.addIssue({ code: 'custom', path: ['overdraftLimit'], message: 'Overdraft limit is required' });
       }
     }
   });
 
+export type AccountFormInput = z.input<typeof accountCreateSchema> | z.input<typeof accountUpdateSchema>;
 export type AccountCreateFormData = z.infer<typeof accountCreateSchema>;
 export type AccountUpdateFormData = z.infer<typeof accountUpdateSchema>;

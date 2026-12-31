@@ -13,8 +13,8 @@ import { Button } from '../components/ui/Button';
 import { Input, Field } from '../components/ui/Input';
 
 const profileSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(255),
-  email: z.string().email('Invalid email'),
+  name: z.string().min(1, 'Name is required').max(255, 'Name too long'),
+  email: z.email('Invalid email'),
   dateOfBirth: z.string().min(1, 'Date of birth is required'),
 });
 

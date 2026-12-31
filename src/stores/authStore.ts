@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { queryClient } from '../api/queryClient';
 import { AuthResponse } from '../types/auth';
 
 interface AuthState {
@@ -14,13 +15,14 @@ const REFRESH_TOKEN_KEY = 'fin_tracker_refresh_token';
 
 export const getStoredRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: null,
   refreshToken: getStoredRefreshToken(),
   currentUser: null,
   isAuthenticated: false,
 
   login: (response: AuthResponse) => {
+    const previousUser = get().currentUser;
     localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
     set({
       accessToken: response.accessToken,
@@ -28,6 +30,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       currentUser: { id: response.userId, name: response.name, email: response.email },
       isAuthenticated: true,
     });
+    // Another tab may have signed in as someone else, which this tab picks up when it refreshes its session
+    if (previousUser && previousUser.id !== response.userId) queryClient.resetQueries();
   },
 
   logout: () => {
@@ -38,5 +42,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       currentUser: null,
       isAuthenticated: false,
     });
+    queryClient.clear();
   },
 }));

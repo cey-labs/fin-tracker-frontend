@@ -1,4 +1,31 @@
-import { account, expect, newEmail, password, test } from './fixtures';
+import type { Page } from '@playwright/test';
+import { account, apiUrl, expect, newEmail, password, test } from './fixtures';
+
+async function registerUser(page: Page) {
+  const email = newEmail();
+  const response = await page.request.post(`${apiUrl}/api/auth/register`, {
+    data: { name: 'Next User', email, password, dateOfBirth: '1990-01-01' },
+  });
+  expect(response.ok()).toBe(true);
+  return email;
+}
+
+async function signIn(page: Page, email: string) {
+  await page.locator('[name="email"]').fill(email);
+  await page.locator('[name="password"]').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText(email)).toBeVisible();
+}
+
+/** Never answers, so that accounts left over from the previous user would stay on screen. */
+const holdBackAccounts = (page: Page) => page.route('**/api/accounts', () => {});
+
+async function expectNoAccountData(page: Page) {
+  await page.getByRole('link', { name: 'Accounts' }).click();
+  // The loading placeholder only shows when there is no cached data
+  await expect(page.locator('main .h-40.animate-pulse').first()).toBeVisible();
+  await expect(page.getByText('Private savings')).toHaveCount(0);
+}
 
 test('registering signs the user in and shows their details', async ({ page }) => {
   const email = newEmail();
@@ -111,6 +138,40 @@ test('logging out ends the session', async ({ page, user }) => {
 
   await page.goto('/');
   await expect(page).toHaveURL('/login');
+});
+
+test('the next user to log in never sees the previous one\'s data', async ({ page, user }) => {
+  await user.create('/api/accounts', account('Private savings'));
+  const nextUser = await registerUser(page);
+  await page.goto('/accounts');
+  await expect(page.getByRole('heading', { name: 'Private savings' })).toBeVisible();
+
+  await page.getByTitle('Log out').click();
+  await holdBackAccounts(page);
+  await signIn(page, nextUser);
+  await expectNoAccountData(page);
+});
+
+test('a tab drops the old data when another tab signed in as someone else', async ({ page, user, context }) => {
+  await user.create('/api/accounts', account('Private savings'));
+  const nextUser = await registerUser(page);
+  await page.goto('/accounts');
+  await expect(page.getByRole('heading', { name: 'Private savings' })).toBeVisible();
+  await page.getByRole('link', { name: 'Labels' }).click();
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/');
+  await otherTab.getByTitle('Log out').click();
+  await signIn(otherTab, nextUser);
+
+  await holdBackAccounts(page);
+  // The first tab's access token expires, so it renews the session, which now belongs to the next user
+  await page.route('**/api/templates', (route) => route.fulfill({
+    status: 401, headers: { 'Access-Control-Allow-Origin': 'http://localhost:5173' },
+  }), { times: 2 });
+  await page.getByRole('link', { name: 'Templates' }).click();
+  await expect(page.getByText(nextUser)).toBeVisible();
+  await expectNoAccountData(page);
 });
 
 test('login works, and is blocked after too many wrong passwords', async ({ page, user }) => {

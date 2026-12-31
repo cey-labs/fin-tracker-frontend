@@ -14,16 +14,31 @@ test('registering signs the user in and shows their details', async ({ page }) =
   await expect(page.getByText(email)).toBeVisible();
 });
 
-test('reloading keeps the user signed in on the same page', async ({ page, user }) => {
-  // Known bug: reloading while the session is still being renewed logs the user out, because the
-  // server has replaced the refresh token but the page never receives it. So wait for each load.
+test('reloading repeatedly keeps the user signed in on the same page', async ({ page, user }) => {
   await page.goto('/records');
-  await expect(page.getByText(user.email)).toBeVisible();
   for (let i = 0; i < 3; i++) {
     await page.reload();
     await expect(page.getByText(user.email)).toBeVisible();
     await expect(page).toHaveURL('/records');
   }
+});
+
+test('reloading before the renewed session arrives keeps the user signed in', async ({ page, user }) => {
+  let renewed = () => {};
+  const serverRenewed = new Promise<void>((resolve) => (renewed = resolve));
+  // The server replaces the refresh token, but the page never gets the response
+  await page.route('**/api/auth/refresh', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    await route.fetch();
+    renewed();
+  });
+  await page.goto('/records');
+  await serverRenewed;
+  await page.unroute('**/api/auth/refresh');
+  await page.reload();
+
+  await expect(page.getByText(user.email)).toBeVisible();
+  await expect(page).toHaveURL('/records');
 });
 
 test('an expired access token is renewed without losing the request', async ({ page, user }) => {

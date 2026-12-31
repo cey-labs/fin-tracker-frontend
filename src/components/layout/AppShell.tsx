@@ -20,6 +20,7 @@ import { useUiStore } from '../../stores/uiStore';
 import { useLogout } from '../../hooks/useAuth';
 import { useCreateRecord } from '../../hooks/useRecords';
 import { RecordForm } from '../forms/RecordForm';
+import { LoadErrorBoundary } from './LoadErrorBoundary';
 import { RecordFormData } from '../../schemas/recordSchema';
 import { Modal } from '../ui/Modal';
 import { ToastHost } from '../ui/Toast';
@@ -198,7 +199,9 @@ export function AppShell() {
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <div key={location.pathname} className="animate-fade-up max-w-[1100px] mx-auto">
-            <Outlet />
+            <LoadErrorBoundary>
+              <Outlet />
+            </LoadErrorBoundary>
           </div>
         </main>
 
@@ -225,7 +228,9 @@ export function AppShell() {
       {/* Global new-record modal */}
       <Modal isOpen={newRecordOpen} onClose={closeNewRecord} title="Add record">
         {newRecordOpen && (
-          <RecordForm mode="create" onSubmit={handleCreateRecord} onCancel={closeNewRecord} />
+          <LoadErrorBoundary>
+            <RecordForm mode="create" onSubmit={handleCreateRecord} onCancel={closeNewRecord} />
+          </LoadErrorBoundary>
         )}
       </Modal>
 

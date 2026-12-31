@@ -1,19 +1,21 @@
 import { z } from 'zod';
+import { PaymentType } from '../types/enums';
+import { optionalField, optionalText } from './optionalField';
 
 export const recordSchema = z
   .object({
     recordType: z.enum(['EXPENSE', 'INCOME', 'TRANSFER']),
-    accountId: z.number().optional(),
-    toAccountId: z.number().optional(),
+    accountId: optionalField(z.number()),
+    toAccountId: optionalField(z.number()),
     amount: z.number().positive('Amount must be positive'),
     currency: z.string().min(3).max(3),
     recordDate: z.string().min(1, 'Date is required'),
-    recordTime: z.string().optional(),
-    categoryId: z.number().optional(),
+    recordTime: optionalField(z.string()),
+    categoryId: optionalField(z.number()),
     labelIds: z.array(z.number()).optional().default([]),
-    note: z.string().max(1000, 'Note must be at most 1000 characters').optional(),
-    payer: z.string().max(100, 'Payer must be at most 100 characters').optional(),
-    paymentType: z.enum(['CASH', 'CREDIT_CARD', 'DEBIT_CARD', 'BANK_TRANSFER', 'DIGITAL_WALLET', 'OTHER']).optional(),
+    note: optionalText(z.string().max(1000, 'Note must be at most 1000 characters')),
+    payer: optionalText(z.string().max(100, 'Payer must be at most 100 characters')),
+    paymentType: optionalField(z.nativeEnum(PaymentType)),
     paymentStatus: z.enum(['CLEARED', 'PENDING', 'FAILED']).default('CLEARED'),
     canCreateTemplate: z.boolean().optional().default(false),
   })

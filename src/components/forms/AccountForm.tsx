@@ -111,7 +111,7 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
               <Select {...register('creditBalanceType')}>
                 <option value="">Select…</option>
                 <option value="AVAILABLE_CREDIT">Available credit</option>
-                <option value="CURRENT_BALANCE">Current balance</option>
+                <option value="CREDIT_BALANCE">Current balance</option>
               </Select>
             </Field>
           </div>
@@ -131,8 +131,8 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
             <Field label="Balance type">
               <Select {...register('overdraftBalanceType')}>
                 <option value="">Select…</option>
-                <option value="AVAILABLE_OVERDRAFT">Available overdraft</option>
-                <option value="CURRENT_BALANCE">Current balance</option>
+                <option value="AVAILABLE_BALANCE">Available overdraft</option>
+                <option value="ACTUAL_BALANCE">Current balance</option>
               </Select>
             </Field>
           </div>

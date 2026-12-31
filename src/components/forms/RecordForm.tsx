@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { recordSchema, RecordFormData } from '../../schemas/recordSchema';
 import { FinancialRecordResponse } from '../../types/record';
 import { TemplateResponse } from '../../types/template';
-import { RecordType } from '../../types/enums';
+import { RecordType, paymentTypeLabels } from '../../types/enums';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useLabels } from '../../hooks/useLabels';
@@ -32,7 +32,7 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
       amount: record.amount,
       currency: record.currency,
       recordDate: record.recordDate,
-      recordTime: record.recordTime,
+      recordTime: record.recordTime?.slice(0, 5), // the time input rejects seconds
       categoryId: record.categoryId,
       labelIds: record.labels.map((l) => l.id),
       note: record.note,
@@ -201,12 +201,9 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
           <Field label="Payment type">
             <Select {...register('paymentType')} disabled={isTemplateMode}>
               <option value="">Select…</option>
-              <option value="CASH">Cash</option>
-              <option value="CREDIT_CARD">Credit card</option>
-              <option value="DEBIT_CARD">Debit card</option>
-              <option value="BANK_TRANSFER">Bank transfer</option>
-              <option value="DIGITAL_WALLET">Digital wallet</option>
-              <option value="OTHER">Other</option>
+              {Object.entries(paymentTypeLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </Select>
           </Field>
         )}

@@ -103,6 +103,66 @@ test('clears the payment type of a record', async ({ page, user }) => {
   await expect(field(page, 'paymentType')).toHaveValue('');
 });
 
+test('moving a record to another account updates both balances straight away', async ({ page, user }) => {
+  const { id: accountId } = await user.create('/api/accounts', account('Savings'));
+  await user.create('/api/accounts', account('Cash'));
+  await user.create('/api/records', {
+    accountId,
+    amount: 100,
+    currency: 'USD',
+    recordType: 'EXPENSE',
+    categoryId: 1,
+    recordDate: '2026-01-15',
+  });
+  // Load the balances first, and use links from then on, so that cached ones would show
+  await page.goto('/accounts');
+  const card = (name: string) =>
+    page.locator('div').filter({ has: page.getByRole('heading', { name }) }).filter({ hasText: /\d\.\d\d/ }).last();
+  await expect(card('Savings')).toContainText('900.00');
+  await expect(card('Cash')).toContainText('1,000.00');
+
+  await page.getByRole('link', { name: 'Records' }).click();
+  await page.locator('table').getByRole('button', { name: 'Edit' }).click();
+  await field(page, 'accountId').selectOption({ label: 'Cash (USD)' });
+  await submit(page);
+  await page.getByRole('link', { name: 'Accounts' }).click();
+
+  await expect(card('Savings')).toContainText('1,000.00');
+  await expect(card('Cash')).toContainText('900.00');
+});
+
+test('changing an expense to a transfer and back moves the money', async ({ page, user }) => {
+  const { id: accountId } = await user.create('/api/accounts', account('Savings'));
+  await user.create('/api/accounts', account('Cash'));
+  await user.create('/api/records', {
+    accountId,
+    amount: 100,
+    currency: 'USD',
+    recordType: 'EXPENSE',
+    categoryId: 1,
+    payer: 'Corner shop',
+    recordDate: '2026-01-15',
+  });
+  await page.goto('/records');
+  const edit = page.locator('table').getByRole('button', { name: 'Edit' });
+  await edit.click();
+  await page.locator('form').getByText('Transfer', { exact: true }).click();
+  await field(page, 'toAccountId').selectOption({ label: 'Cash' });
+  await submit(page);
+  await page.goto('/accounts');
+  await expect(page.getByText('1,100.00')).toBeVisible();
+
+  await page.goto('/records');
+  await edit.click();
+  await page.locator('form').getByText('Expense', { exact: true }).click();
+  await expect(field(page, 'payer')).toHaveValue('');
+  await field(page, 'categoryId').selectOption({ index: 1 });
+  await submit(page);
+  await page.goto('/accounts');
+  await expect(page.getByText('900.00')).toBeVisible();
+  await expect(page.getByText('1,100.00')).toHaveCount(0);
+});
+
 test('shows which required fields are missing', async ({ page, user }) => {
   await user.create('/api/accounts', account('Savings'));
   await page.goto('/records');

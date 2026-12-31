@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { templateSchema, TemplateFormData } from '../../schemas/templateSchema';
 import { TemplateResponse } from '../../types/template';
-import { RecordType } from '../../types/enums';
+import { RecordType, paymentTypeLabels } from '../../types/enums';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useLabels } from '../../hooks/useLabels';
@@ -81,7 +81,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
 
       <Field label="Amount" error={errors.amount?.message} hint="Optional — can be set when using the template">
         <Input
-          {...register('amount', { setValueAs: (v) => (v === '' || v === null ? undefined : Number(v)) })}
+          {...register('amount', { valueAsNumber: true })}
           type="number"
           step="0.01"
           min="0.01"
@@ -93,7 +93,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
       {recordType !== 'TRANSFER' ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Account">
-            <Select {...register('accountId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}>
+            <Select {...register('accountId', { valueAsNumber: true })}>
               <option value="">Select account…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
@@ -101,7 +101,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
             </Select>
           </Field>
           <Field label="Category">
-            <Select {...register('categoryId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}>
+            <Select {...register('categoryId', { valueAsNumber: true })}>
               <option value="">Select category…</option>
               {filteredCategories.map((c) => (
                 <option key={c.id} value={c.id}>{c.icon ? `${c.icon} ` : ''}{c.name}</option>
@@ -112,7 +112,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <Field label="From account">
-            <Select {...register('accountId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}>
+            <Select {...register('accountId', { valueAsNumber: true })}>
               <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
@@ -120,7 +120,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
             </Select>
           </Field>
           <Field label="To account" error={errors.toAccountId?.message}>
-            <Select {...register('toAccountId', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })} invalid={!!errors.toAccountId}>
+            <Select {...register('toAccountId', { valueAsNumber: true })} invalid={!!errors.toAccountId}>
               <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
@@ -140,14 +140,11 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
             <Input {...register('payer')} placeholder="Optional" />
           </Field>
           <Field label="Payment type">
-            <Select {...register('paymentType', { setValueAs: (v) => (v === '' ? undefined : v) })}>
+            <Select {...register('paymentType')}>
               <option value="">Select…</option>
-              <option value="CASH">Cash</option>
-              <option value="CREDIT_CARD">Credit card</option>
-              <option value="DEBIT_CARD">Debit card</option>
-              <option value="BANK_TRANSFER">Bank transfer</option>
-              <option value="DIGITAL_WALLET">Digital wallet</option>
-              <option value="OTHER">Other</option>
+              {Object.entries(paymentTypeLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </Select>
           </Field>
         </div>

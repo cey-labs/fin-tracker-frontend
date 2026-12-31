@@ -1,17 +1,19 @@
 import { z } from 'zod';
+import { PaymentType } from '../types/enums';
+import { optionalField, optionalText } from './optionalField';
 
 export const templateSchema = z
   .object({
     name: z.string().min(1, 'Name is required').max(255, 'Name too long'),
     recordType: z.enum(['EXPENSE', 'INCOME', 'TRANSFER']),
-    amount: z.number().positive('Amount must be positive').optional(),
-    accountId: z.number().optional(),
-    toAccountId: z.number().optional(),
-    categoryId: z.number().optional(),
+    amount: optionalField(z.number().positive('Amount must be positive')),
+    accountId: optionalField(z.number()),
+    toAccountId: optionalField(z.number()),
+    categoryId: optionalField(z.number()),
     labelIds: z.array(z.number()).optional().default([]),
-    note: z.string().max(1000).optional(),
-    payer: z.string().max(100).optional(),
-    paymentType: z.enum(['CASH', 'CREDIT_CARD', 'DEBIT_CARD', 'BANK_TRANSFER', 'DIGITAL_WALLET', 'OTHER']).optional(),
+    note: optionalText(z.string().max(1000)),
+    payer: optionalText(z.string().max(100)),
+    paymentType: optionalField(z.nativeEnum(PaymentType)),
   })
   .superRefine((data, ctx) => {
     if (data.recordType === 'TRANSFER' && !data.toAccountId) {

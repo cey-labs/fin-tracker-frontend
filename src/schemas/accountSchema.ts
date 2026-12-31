@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { AccountType } from '../types/enums';
+import { AccountType, CreditBalanceType, OverdraftBalanceType } from '../types/enums';
+import { optionalField } from './optionalField';
 
 const baseFields = {
   name: z.string().min(1, 'Name is required').max(255, 'Name too long'),
@@ -12,13 +13,13 @@ const baseFields = {
 export const accountCreateSchema = z
   .object({
     ...baseFields,
-    initialAmount: z.number().optional(),
-    creditCardLimit: z.number().optional(),
-    creditDueDayOfMonth: z.number().int().min(1).max(31).optional(),
-    creditBalanceType: z.enum(['AVAILABLE_CREDIT', 'CURRENT_BALANCE']).optional(),
-    overdraftLimit: z.number().optional(),
-    overdraftDueDayOfMonth: z.number().int().min(1).max(31).optional(),
-    overdraftBalanceType: z.enum(['AVAILABLE_OVERDRAFT', 'CURRENT_BALANCE']).optional(),
+    initialAmount: optionalField(z.number()).transform((amount): number | undefined => amount ?? 0),
+    creditCardLimit: optionalField(z.number()),
+    creditDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
+    creditBalanceType: optionalField(z.nativeEnum(CreditBalanceType)),
+    overdraftLimit: optionalField(z.number()),
+    overdraftDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
+    overdraftBalanceType: optionalField(z.nativeEnum(OverdraftBalanceType)),
   })
   .superRefine((data, ctx) => {
     if (data.accountType === AccountType.CREDIT_ACCOUNT) {
@@ -36,12 +37,12 @@ export const accountCreateSchema = z
 export const accountUpdateSchema = z
   .object({
     ...baseFields,
-    creditCardLimit: z.number().optional(),
-    creditDueDayOfMonth: z.number().int().min(1).max(31).optional(),
-    creditBalanceType: z.enum(['AVAILABLE_CREDIT', 'CURRENT_BALANCE']).optional(),
-    overdraftLimit: z.number().optional(),
-    overdraftDueDayOfMonth: z.number().int().min(1).max(31).optional(),
-    overdraftBalanceType: z.enum(['AVAILABLE_OVERDRAFT', 'CURRENT_BALANCE']).optional(),
+    creditCardLimit: optionalField(z.number()),
+    creditDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
+    creditBalanceType: optionalField(z.nativeEnum(CreditBalanceType)),
+    overdraftLimit: optionalField(z.number()),
+    overdraftDueDayOfMonth: optionalField(z.number().int().min(1).max(31)),
+    overdraftBalanceType: optionalField(z.nativeEnum(OverdraftBalanceType)),
   })
   .superRefine((data, ctx) => {
     if (data.accountType === AccountType.CREDIT_ACCOUNT) {

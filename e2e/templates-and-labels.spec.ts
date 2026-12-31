@@ -34,3 +34,15 @@ test('edits a label', async ({ page, user }) => {
 
   await expect(page.getByText('After', { exact: true }).first()).toBeVisible();
 });
+
+test('creates a category', async ({ page, user }) => {
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.goto('/categories');
+  await page.getByRole('button', { name: /new category/i }).first().click();
+  await page.locator('form button[type="submit"]').click();
+  await expect(page.getByText('Name is required')).toBeVisible();
+  await field(page, 'name').fill('My category');
+  await submit(page);
+
+  await expect(page.getByText('My category', { exact: true })).toBeVisible();
+});

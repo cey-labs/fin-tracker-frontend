@@ -11,13 +11,13 @@ export const templateSchema = z
     toAccountId: optionalField(z.number()),
     categoryId: optionalField(z.number()),
     labelIds: z.array(z.number()).optional().default([]),
-    note: optionalText(z.string().max(1000)),
-    payer: optionalText(z.string().max(100)),
-    paymentType: optionalField(z.nativeEnum(PaymentType)),
+    note: optionalText(z.string().max(1000, 'Note must be at most 1000 characters')),
+    payer: optionalText(z.string().max(100, 'Payer must be at most 100 characters')),
+    paymentType: optionalField(z.enum(PaymentType)),
   })
   .superRefine((data, ctx) => {
     if (data.recordType === 'TRANSFER' && !data.toAccountId) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['toAccountId'], message: 'To account is required for transfers' });
+      ctx.addIssue({ code: 'custom', path: ['toAccountId'], message: 'To account is required for transfers' });
     }
   });
 
@@ -28,5 +28,6 @@ export const templateUseSchema = z.object({
   toAccountId: z.number().optional(),
 });
 
+export type TemplateFormInput = z.input<typeof templateSchema>;
 export type TemplateFormData = z.infer<typeof templateSchema>;
 export type TemplateUseFormData = z.infer<typeof templateUseSchema>;

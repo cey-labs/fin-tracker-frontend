@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { templateSchema, TemplateFormData } from '../../schemas/templateSchema';
+import { templateSchema, TemplateFormData, TemplateFormInput } from '../../schemas/templateSchema';
 import { TemplateResponse } from '../../types/template';
 import { RecordType, paymentTypeLabels } from '../../types/enums';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -29,7 +29,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<TemplateFormData>({
+  } = useForm<TemplateFormInput, unknown, TemplateFormData>({
     resolver: zodResolver(templateSchema),
     defaultValues: initialData
       ? {

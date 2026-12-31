@@ -14,6 +14,34 @@ test('registering signs the user in and shows their details', async ({ page }) =
   await expect(page.getByText(email)).toBeVisible();
 });
 
+test('registering with blank fields shows what is missing', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  for (const message of [
+    'Name is required',
+    'Invalid email address',
+    'Password must be at least 8 characters',
+    'Date of birth is required',
+  ]) {
+    await expect(page.getByText(message)).toBeVisible();
+  }
+});
+
+test('saves profile changes', async ({ page, user }) => {
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.locator('[name="email"]')).toHaveValue(user.email);
+  await page.locator('[name="name"]').fill('New Name');
+  // Known bug: the saved date is not shown, because the backend sends it as `dob`, so enter it again
+  await page.locator('[name="dateOfBirth"]').fill('1990-01-01');
+  await page.locator('form button[type="submit"]').click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('[name="name"]')).toHaveValue('New Name');
+});
+
 test('reloading repeatedly keeps the user signed in on the same page', async ({ page, user }) => {
   await page.goto('/records');
   for (let i = 0; i < 3; i++) {

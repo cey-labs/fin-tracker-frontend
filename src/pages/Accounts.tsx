@@ -30,7 +30,7 @@ export function Accounts() {
   const [modal, setModal] = useState<{ type: 'create' | 'update'; account?: AccountResponse } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  const handleCreate = async (data: AccountCreateFormData) => {
+  const handleCreate = async (data: AccountCreateFormData | AccountUpdateFormData) => {
     await createAccount.mutateAsync(data);
     setModal(null);
     showToast('Account created');

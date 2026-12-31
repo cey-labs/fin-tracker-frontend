@@ -9,7 +9,13 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       retry: 1,
+      // Without data the page would look empty, so let LoadErrorBoundary replace it. Otherwise keep the old data.
+      throwOnError: (_error, query) => query.state.data === undefined,
+      // By default requests wait silently while offline. Let them fail, so that the user is told.
+      networkMode: 'always',
+      refetchOnReconnect: true,
     },
+    mutations: { networkMode: 'always' },
   },
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {

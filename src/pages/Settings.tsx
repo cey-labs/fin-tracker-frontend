@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '../api/endpoints/users';
 import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
@@ -22,6 +22,7 @@ type ProfileFormData = z.infer<typeof profileSchema>;
 
 export function Settings() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const logout = useAuthStore((s) => s.logout);
   const privacyMode = useUiStore((s) => s.privacyMode);
   const togglePrivacy = useUiStore((s) => s.togglePrivacy);
@@ -29,7 +30,10 @@ export function Settings() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: user, isLoading } = useQuery({ queryKey: ['user', 'me'], queryFn: usersApi.getMe });
-  const updateUser = useMutation({ mutationFn: usersApi.update });
+  const updateUser = useMutation({
+    mutationFn: usersApi.update,
+    onSuccess: (updated) => queryClient.setQueryData(['user', 'me'], updated),
+  });
   const deleteUser = useMutation({ mutationFn: usersApi.delete });
 
   const {
@@ -44,7 +48,7 @@ export function Settings() {
 
   useEffect(() => {
     if (user) {
-      reset({ name: user.name, email: user.email, dateOfBirth: user.dateOfBirth });
+      reset({ name: user.name, email: user.email, dateOfBirth: user.dob ?? '' });
     }
   }, [user, reset]);
 

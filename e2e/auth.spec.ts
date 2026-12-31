@@ -28,18 +28,30 @@ test('registering with blank fields shows what is missing', async ({ page }) => 
   }
 });
 
-test('saves profile changes', async ({ page, user }) => {
-  await expect(page.getByText(user.email)).toBeVisible();
+test('shows the saved profile and keeps changes to it', async ({ page, user }) => {
+  const input = (name: string) => page.locator(`[name="${name}"]`);
   await page.goto('/settings');
-  await expect(page.locator('[name="email"]')).toHaveValue(user.email);
-  await page.locator('[name="name"]').fill('New Name');
-  // Known bug: the saved date is not shown, because the backend sends it as `dob`, so enter it again
-  await page.locator('[name="dateOfBirth"]').fill('1990-01-01');
-  await page.locator('form button[type="submit"]').click();
+  await expect(input('email')).toHaveValue(user.email);
+  await expect(input('dateOfBirth')).toHaveValue('1990-01-01');
+
+  // The other fields can be left alone
+  await input('name').fill('New Name');
+  await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByText('Profile saved')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save profile' })).toBeDisabled();
+  await input('dateOfBirth').fill('1991-02-03');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('button', { name: 'Save profile' })).toBeDisabled();
+
+  // Coming back must not show the old details from the cache
+  await page.getByRole('link', { name: 'Labels' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(input('name')).toHaveValue('New Name');
+  await expect(input('dateOfBirth')).toHaveValue('1991-02-03');
 
   await page.reload();
-  await expect(page.locator('[name="name"]')).toHaveValue('New Name');
+  await expect(input('name')).toHaveValue('New Name');
+  await expect(input('dateOfBirth')).toHaveValue('1991-02-03');
 });
 
 test('reloading repeatedly keeps the user signed in on the same page', async ({ page, user }) => {

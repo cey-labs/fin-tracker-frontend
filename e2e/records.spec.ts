@@ -1,4 +1,4 @@
-import { account, expect, field, optionValues, submit, test } from './fixtures';
+import { account, expect, expectTextLimits, field, optionValues, submit, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openNewRecord(page: Page) {
@@ -161,6 +161,17 @@ test('changing an expense to a transfer and back moves the money', async ({ page
   await page.goto('/accounts');
   await expect(page.getByText('900.00')).toBeVisible();
   await expect(page.getByText('1,100.00')).toHaveCount(0);
+});
+
+test('shows an error when the note or payer is too long', async ({ page, user }) => {
+  await user.create('/api/accounts', account('Savings'));
+  await page.goto('/records');
+  await openNewRecord(page);
+  await field(page, 'amount').fill('5');
+  await field(page, 'accountId').selectOption({ index: 1 });
+  await field(page, 'categoryId').selectOption({ index: 1 });
+  await expectTextLimits(page, 1000);
+  await submit(page);
 });
 
 test('shows which required fields are missing', async ({ page, user }) => {

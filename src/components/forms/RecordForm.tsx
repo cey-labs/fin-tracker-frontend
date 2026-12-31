@@ -210,13 +210,13 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
       </div>
 
       {recordType !== 'TRANSFER' && (
-        <Field label="Payer">
-          <Input {...register('payer')} disabled={isTemplateMode} placeholder="Optional" />
+        <Field label="Payer" error={errors.payer?.message}>
+          <Input {...register('payer')} invalid={!!errors.payer} disabled={isTemplateMode} placeholder="Optional" />
         </Field>
       )}
 
-      <Field label="Note">
-        <Textarea {...register('note')} rows={2} disabled={isTemplateMode} placeholder="e.g. Groceries at Keells" />
+      <Field label="Note" error={errors.note?.message}>
+        <Textarea {...register('note')} invalid={!!errors.note} rows={2} disabled={isTemplateMode} placeholder="e.g. Groceries at Keells" />
       </Field>
 
       {mode === 'create' && (

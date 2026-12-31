@@ -136,8 +136,8 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
 
       {recordType !== 'TRANSFER' && (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Payer">
-            <Input {...register('payer')} placeholder="Optional" />
+          <Field label="Payer" error={errors.payer?.message}>
+            <Input {...register('payer')} invalid={!!errors.payer} placeholder="Optional" />
           </Field>
           <Field label="Payment type">
             <Select {...register('paymentType')}>
@@ -150,8 +150,8 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
         </div>
       )}
 
-      <Field label="Note">
-        <Textarea {...register('note')} rows={2} placeholder="Optional note…" />
+      <Field label="Note" error={errors.note?.message}>
+        <Textarea {...register('note')} invalid={!!errors.note} rows={2} placeholder="Optional note…" />
       </Field>
 
       <div className="flex justify-end gap-2.5 pt-1">

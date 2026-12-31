@@ -56,6 +56,18 @@ export async function optionValues(select: Locator): Promise<string[]> {
   return select.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
 }
 
+/** Checks that a note or payer over the length limit shows an error, then shortens both to exactly the limit. */
+export async function expectTextLimits(page: Page, noteLimit: number) {
+  await field(page, 'note').fill('n'.repeat(noteLimit + 1));
+  await field(page, 'payer').fill('p'.repeat(101));
+  await page.locator('form button[type="submit"]').click();
+  await expect(page.getByText(`Note must be at most ${noteLimit} characters`)).toBeVisible();
+  await expect(page.getByText('Payer must be at most 100 characters')).toBeVisible();
+
+  await field(page, 'note').fill('n'.repeat(noteLimit));
+  await field(page, 'payer').fill('p'.repeat(100));
+}
+
 /** Submits the open form and checks it was accepted: the modal only closes after the API succeeds. */
 export async function submit(page: Page) {
   await page.locator('form button[type="submit"]').click();

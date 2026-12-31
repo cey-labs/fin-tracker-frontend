@@ -1,4 +1,4 @@
-import { expect, field, optionValues, submit, test } from './fixtures';
+import { expect, expectTextLimits, field, optionValues, submit, test } from './fixtures';
 
 test('creates a template with every payment type, including blank', async ({ page, user }) => {
   await expect(page.getByText(user.email)).toBeVisible();
@@ -23,6 +23,15 @@ test('edits a template that has blank fields', async ({ page, user }) => {
   await submit(page);
 
   await expect(page.getByText('After', { exact: true })).toBeVisible();
+});
+
+test('shows an error when the note or payer of a template is too long', async ({ page, user }) => {
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.goto('/templates');
+  await page.getByRole('button', { name: /new template/i }).first().click();
+  await field(page, 'name').fill('Rent');
+  await expectTextLimits(page, 500);
+  await submit(page);
 });
 
 test('edits a label', async ({ page, user }) => {

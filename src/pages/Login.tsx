@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, Link } from 'react-router-dom';
@@ -6,6 +7,11 @@ import { useLogin } from '../hooks/useAuth';
 import { AuthCard } from '../components/layout/AuthCard';
 import { Button } from '../components/ui/Button';
 import { Input, Field } from '../components/ui/Input';
+
+const loginErrorMessage = (error: Error) =>
+  isAxiosError(error) && error.response?.status === 429
+    ? 'Too many failed attempts. Please try again later.'
+    : 'Invalid email or password';
 
 export function Login() {
   const navigate = useNavigate();
@@ -22,7 +28,7 @@ export function Login() {
   };
 
   return (
-    <AuthCard subtitle="Sign in to your account" error={login.error ? 'Invalid email or password' : undefined}>
+    <AuthCard subtitle="Sign in to your account" error={login.error ? loginErrorMessage(login.error) : undefined}>
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
         <Field label="Email" error={errors.email?.message}>
           <Input {...register('email')} type="email" placeholder="you@example.com" invalid={!!errors.email} />

@@ -6,6 +6,7 @@ import { LoginRequest, RegisterRequest } from '../types/auth';
 export function useLogin() {
   const login = useAuthStore((s) => s.login);
   return useMutation({
+    meta: { showsOwnError: true },
     mutationFn: (body: LoginRequest) => authApi.login(body),
     onSuccess: (data) => login(data),
   });
@@ -14,6 +15,7 @@ export function useLogin() {
 export function useRegister() {
   const login = useAuthStore((s) => s.login);
   return useMutation({
+    meta: { showsOwnError: true },
     mutationFn: (body: RegisterRequest) => authApi.register(body),
     onSuccess: (data) => login(data),
   });

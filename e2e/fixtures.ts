@@ -1,7 +1,7 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-const apiUrl = process.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+export const apiUrl = process.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 const REFRESH_TOKEN_KEY = 'fin_tracker_refresh_token';
 
 export const password = 'Passw0rd!x';

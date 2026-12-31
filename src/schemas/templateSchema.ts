@@ -11,7 +11,7 @@ export const templateSchema = z
     toAccountId: optionalField(z.number()),
     categoryId: optionalField(z.number()),
     labelIds: z.array(z.number()).optional().default([]),
-    note: optionalText(z.string().max(1000, 'Note must be at most 1000 characters')),
+    note: optionalText(z.string().max(500, 'Note must be at most 500 characters')),
     payer: optionalText(z.string().max(100, 'Payer must be at most 100 characters')),
     paymentType: optionalField(z.enum(PaymentType)),
   })

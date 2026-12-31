@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { invalidateRecordsAndBalances } from './useRecords';
 import { templatesApi } from '../api/endpoints/templates';
 import { TemplateCreateRequest, TemplateUpdateRequest, TemplateUseRequest } from '../types/template';
 
@@ -64,7 +65,7 @@ export function useUseTemplate() {
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: TemplateUseRequest }) => templatesApi.use(id, body),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['records'] });
+      invalidateRecordsAndBalances(qc);
       qc.invalidateQueries({ queryKey: KEY });
     },
   });

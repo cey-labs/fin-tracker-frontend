@@ -7,6 +7,7 @@ import { Amount } from '../ui/Amount';
 import { SegmentedControl } from '../ui/SegmentedControl';
 
 interface CategoryBreakdownChartProps {
+  /** All in the same currency. */
   categories: CategoryTotal[];
 }
 

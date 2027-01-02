@@ -72,7 +72,15 @@ export interface RecordFilters {
   endDate?: string;
 }
 
+export interface TypeTotal {
+  currency: string;
+  recordType: 'EXPENSE' | 'INCOME';
+  total: number;
+  recordCount: number;
+}
+
 export interface CategoryTotal {
+  currency: string;
   categoryId: number;
   categoryName: string;
   color: string;
@@ -80,14 +88,18 @@ export interface CategoryTotal {
   total: number;
 }
 
-/** Totals for a date range, without accounts excluded from statistics. Currencies are not converted. */
+export interface DailyTotal {
+  currency: string;
+  date: string;
+  total: number;
+}
+
+/** Totals for a date range, each for one currency. Leaves out transfers and accounts excluded from statistics. */
 export interface RecordSummaryResponse {
-  totalIncome: number;
-  incomeCount: number;
-  totalExpense: number;
-  expenseCount: number;
+  /** A type or currency without records is left out. */
+  totals: TypeTotal[];
   /** Largest first. Records without a category are left out. */
   categories: CategoryTotal[];
   /** Only the days that have expenses. */
-  dailyExpenses: { date: string; total: number }[];
+  dailyExpenses: DailyTotal[];
 }

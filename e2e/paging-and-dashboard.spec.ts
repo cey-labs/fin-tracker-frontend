@@ -118,3 +118,26 @@ test('renaming a category updates the dashboard straight away', async ({ page, u
   await page.locator('input[type="month"]').fill('2026-01');
   await expect(page.getByTitle('New name: 5.00')).toBeVisible();
 });
+
+test('the dashboard keeps currencies apart', async ({ page, user }) => {
+  const { id: dollars } = await user.create('/api/accounts', account('Dollars'));
+  const { id: rupees } = await user.create('/api/accounts', { ...account('Rupees'), initialAmount: 50000, currency: 'LKR' });
+  await user.create('/api/records', record(dollars, '2026-01-10', { amount: 10 }));
+  await user.create('/api/records', record(rupees, '2026-01-10', { amount: 3000, currency: 'LKR' }));
+  await user.create('/api/records', record(rupees, '2026-01-11', { amount: 500, currency: 'LKR' }));
+  await page.goto('/');
+  await page.locator('input[type="month"]').fill('2026-01');
+
+  const tile = (label: string) => page.getByText(label, { exact: true }).locator('..');
+  await expect(tile('Total balance')).toContainText('LKR 46,500.00');
+  await expect(tile('Total balance')).toContainText('USD 990.00');
+  await expect(tile('Expenses')).toContainText('−LKR 3,500.00');
+  await expect(tile('Expenses')).toContainText('−USD 10.00');
+  await expect(tile('Expenses')).toContainText('3 records');
+
+  // The charts start with the currency that has the most records
+  await expect(page.getByTitle('Jan 10: 3000.00')).toBeAttached();
+  await page.getByRole('button', { name: 'USD' }).click();
+  await expect(page.getByTitle('Jan 10: 10.00')).toBeAttached();
+  await expect(page.getByTitle('Jan 11: 0.00')).toBeAttached();
+});

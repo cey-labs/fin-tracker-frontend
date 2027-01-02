@@ -101,6 +101,15 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
 
   const isTemplateMode = mode === 'template';
 
+  // Totals are kept per currency, so start from the account's own. It can still be changed.
+  const accountField = register('accountId', {
+    valueAsNumber: true,
+    onChange: (e) => {
+      const account = accounts.find((a) => a.id === Number(e.target.value));
+      if (account) setValue('currency', account.currency, { shouldValidate: true });
+    },
+  });
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
       {/* Record type */}
@@ -139,7 +148,7 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
       {recordType !== 'TRANSFER' ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Account" error={errors.accountId?.message}>
-            <Select {...register('accountId', { valueAsNumber: true })} invalid={!!errors.accountId}>
+            <Select {...accountField} invalid={!!errors.accountId}>
               <option value="">Select account…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
@@ -158,7 +167,7 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <Field label="From account" error={errors.accountId?.message}>
-            <Select {...register('accountId', { valueAsNumber: true })} invalid={!!errors.accountId}>
+            <Select {...accountField} invalid={!!errors.accountId}>
               <option value="">Select…</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>

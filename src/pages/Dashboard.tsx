@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button';
 import { Amount } from '../components/ui/Amount';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Input } from '../components/ui/Input';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 
 function getMonthRange(month: string) {
   const [year, m] = month.split('-').map(Number);
@@ -24,6 +25,7 @@ export function Dashboard() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
   const openNewRecord = useUiStore((s) => s.openNewRecord);
 
   const { startDate, endDate } = useMemo(() => getMonthRange(selectedMonth), [selectedMonth]);
@@ -49,7 +51,21 @@ export function Dashboard() {
     );
   }
 
-  const maxBalance = Math.max(...accounts.map((a) => Math.abs(a.balance)), 1);
+  const countedAccounts = accounts.filter((a) => !a.excludeFromStatistics);
+  const currencies = [...new Set([...countedAccounts, ...summary.totals].map((x) => x.currency))].sort();
+
+  // A chart can only show one currency. Start with the one that has the most records.
+  const recordCount = (currency: string) =>
+    summary.totals.filter((t) => t.currency === currency).reduce((sum, t) => sum + t.recordCount, 0);
+  const chartCurrency =
+    selectedCurrency && currencies.includes(selectedCurrency)
+      ? selectedCurrency
+      : [...currencies].sort((a, b) => recordCount(b) - recordCount(a))[0];
+  const inChart = (x: { currency: string }) => x.currency === chartCurrency;
+
+  const showCurrency = new Set([...accounts, ...recent.items, ...summary.totals].map((x) => x.currency)).size > 1;
+  const maxBalance = (currency: string) =>
+    Math.max(...accounts.filter((a) => a.currency === currency).map((a) => Math.abs(a.balance)), 1);
 
   return (
     <div className="space-y-4">
@@ -73,11 +89,22 @@ export function Dashboard() {
         </div>
       </div>
 
-      <SummaryCards summary={summary} accounts={accounts} />
+      <SummaryCards totals={summary.totals} accounts={countedAccounts} currencies={currencies} />
+
+      {currencies.length > 1 && (
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-semibold text-muted">Charts in</span>
+          <SegmentedControl
+            options={currencies.map((c) => ({ value: c, label: c }))}
+            value={chartCurrency}
+            onChange={setSelectedCurrency}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
-          <CategoryBreakdownChart categories={summary.categories} />
+          <CategoryBreakdownChart categories={summary.categories.filter(inChart)} />
         </div>
 
         {/* Account balances */}
@@ -93,9 +120,14 @@ export function Dashboard() {
                 <div key={a.id} className={a.excludeFromStatistics ? 'opacity-50' : undefined}>
                   <div className="flex justify-between gap-2 text-[13px] mb-[5px]">
                     <span className="font-semibold truncate">{a.name}</span>
-                    <Amount value={a.balance} colorNegative className="flex-none" />
+                    <Amount
+                      value={a.balance}
+                      currency={showCurrency ? a.currency : undefined}
+                      colorNegative
+                      className="flex-none"
+                    />
                   </div>
-                  <ProgressBar percent={(Math.abs(a.balance) / maxBalance) * 100} color={a.color} />
+                  <ProgressBar percent={(Math.abs(a.balance) / maxBalance(a.currency)) * 100} color={a.color} />
                 </div>
               ))}
             </div>
@@ -104,7 +136,7 @@ export function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <DailySpendingChart dailyExpenses={summary.dailyExpenses} month={selectedMonth} />
+        <DailySpendingChart dailyExpenses={summary.dailyExpenses.filter(inChart)} month={selectedMonth} />
 
         {/* Recent records */}
         <Card className="p-[18px]">
@@ -132,6 +164,7 @@ export function Dashboard() {
                   </div>
                   <Amount
                     value={r.amount}
+                    currency={showCurrency ? r.currency : undefined}
                     type={r.recordType}
                     className="text-[13px] font-semibold flex-none"
                   />

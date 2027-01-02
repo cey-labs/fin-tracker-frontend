@@ -6,7 +6,7 @@ const baseFields = {
   name: z.string().min(1, 'Name is required').max(255, 'Name too long'),
   accountType: z.enum([AccountType.GENERAL, AccountType.CREDIT_ACCOUNT, AccountType.OVERDRAFT_ACCOUNT]),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Must be a valid hex color'),
-  currency: z.string().min(3, 'Currency must be 3 characters').max(3, 'Currency must be 3 characters'),
+  currency: z.string().min(3, 'Currency must be 3 characters').max(3, 'Currency must be 3 characters').toUpperCase(),
   excludeFromStatistics: z.boolean().optional().default(false),
 };
 

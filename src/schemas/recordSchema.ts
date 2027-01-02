@@ -8,7 +8,7 @@ export const recordSchema = z
     accountId: optionalField(z.number()),
     toAccountId: optionalField(z.number()),
     amount: z.number('Amount is required').positive('Amount must be positive'),
-    currency: z.string().length(3, 'Must be 3 letters'),
+    currency: z.string().length(3, 'Must be 3 letters').toUpperCase(),
     recordDate: z.string().min(1, 'Date is required'),
     recordTime: optionalField(z.string()),
     categoryId: optionalField(z.number()),

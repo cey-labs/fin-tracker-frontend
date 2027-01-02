@@ -192,3 +192,17 @@ test('shows which required fields are missing', async ({ page, user }) => {
   await expect(page.getByText('Account is required')).toBeVisible();
   await expect(page.getByText('Category is required')).toBeVisible();
 });
+
+test('a new record uses the currency of its account, and saves it in capitals', async ({ page, user }) => {
+  await user.create('/api/accounts', { ...account('Rupees'), currency: 'LKR' });
+  await page.goto('/records');
+  await openNewRecord(page);
+  await field(page, 'amount').fill('5');
+  await field(page, 'accountId').selectOption({ label: 'Rupees (LKR)' });
+  await expect(field(page, 'currency')).toHaveValue('LKR');
+  await field(page, 'currency').fill('eur');
+  await field(page, 'categoryId').selectOption({ index: 1 });
+  await submit(page);
+
+  await expect(page.locator('table').getByText('−EUR 5.00')).toBeVisible();
+});

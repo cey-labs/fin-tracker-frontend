@@ -1,56 +1,73 @@
-import { RecordSummaryResponse } from '../../types/record';
+import { TypeTotal } from '../../types/record';
+import { RecordType } from '../../types/enums';
 import { AccountResponse } from '../../types/account';
 import { Card } from '../ui/Card';
 import { Amount } from '../ui/Amount';
 import { cn } from '../../lib/cn';
 
 interface SummaryCardsProps {
-  summary: RecordSummaryResponse;
+  totals: TypeTotal[];
+  /** The accounts that count in statistics. */
   accounts: AccountResponse[];
+  /** Every total gets a line for each of these. */
+  currencies: string[];
 }
 
-export function SummaryCards({ summary, accounts }: SummaryCardsProps) {
-  const { totalIncome, incomeCount, totalExpense, expenseCount } = summary;
-  const net = totalIncome - totalExpense;
-  const counted = accounts.filter((a) => !a.excludeFromStatistics);
-  const totalBalance = counted.reduce((sum, a) => sum + a.balance, 0);
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-  const tiles = [
+export function SummaryCards({ totals, accounts, currencies }: SummaryCardsProps) {
+  const several = currencies.length > 1;
+  const totalOf = (type: RecordType, currency: string) =>
+    totals.find((t) => t.recordType === type && t.currency === currency)?.total ?? 0;
+  const recordCount = (type: RecordType) =>
+    count(sum(totals.filter((t) => t.recordType === type).map((t) => t.recordCount)), 'record');
+
+  const tiles: { label: string; sub: string; value: (currency: string) => number; type?: (value: number) => RecordType }[] = [
     {
       label: 'Total balance',
-      node: <Amount value={totalBalance} colorNegative className="text-[22px] font-bold tracking-tight" />,
-      sub: `${counted.length} ${counted.length === 1 ? 'account' : 'accounts'}`,
+      sub: count(accounts.length, 'account'),
+      value: (currency) => sum(accounts.filter((a) => a.currency === currency).map((a) => a.balance)),
     },
     {
       label: 'Income',
-      node: <Amount value={totalIncome} type="INCOME" className="text-[22px] font-bold tracking-tight" />,
-      sub: `${incomeCount} ${incomeCount === 1 ? 'record' : 'records'}`,
+      sub: recordCount('INCOME'),
+      value: (currency) => totalOf('INCOME', currency),
+      type: () => 'INCOME',
     },
     {
       label: 'Expenses',
-      node: <Amount value={totalExpense} type="EXPENSE" className="text-[22px] font-bold tracking-tight" />,
-      sub: `${expenseCount} ${expenseCount === 1 ? 'record' : 'records'}`,
+      sub: recordCount('EXPENSE'),
+      value: (currency) => totalOf('EXPENSE', currency),
+      type: () => 'EXPENSE',
     },
     {
       label: 'Net this month',
-      node: (
-        <Amount
-          value={net}
-          type={net >= 0 ? 'INCOME' : 'EXPENSE'}
-          className={cn('text-[22px] font-bold tracking-tight')}
-        />
-      ),
       sub: 'income − expenses',
+      value: (currency) => totalOf('INCOME', currency) - totalOf('EXPENSE', currency),
+      type: (net) => (net >= 0 ? 'INCOME' : 'EXPENSE'),
     },
   ];
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-      {tiles.map((t) => (
-        <Card key={t.label} className="p-[18px]">
-          <p className="text-xs font-semibold text-muted m-0">{t.label}</p>
-          <div className="mt-1">{t.node}</div>
-          <p className="text-xs text-muted m-0 mt-0.5">{t.sub}</p>
+      {tiles.map(({ label, sub, value, type }) => (
+        <Card key={label} className="p-[18px]">
+          <p className="text-xs font-semibold text-muted m-0">{label}</p>
+          <div className="mt-1">
+            {/* Without accounts or records there is no currency yet, so show a plain zero */}
+            {(currencies.length > 0 ? currencies : ['']).map((currency) => (
+              <Amount
+                key={currency}
+                value={value(currency)}
+                currency={several ? currency : undefined}
+                type={type?.(value(currency))}
+                colorNegative
+                className={cn('block font-bold tracking-tight', several ? 'text-base' : 'text-[22px]')}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-muted m-0 mt-0.5">{sub}</p>
         </Card>
       ))}
     </div>

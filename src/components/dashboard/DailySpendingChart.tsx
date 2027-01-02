@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { RecordSummaryResponse } from '../../types/record';
+import { DailyTotal } from '../../types/record';
 import { useUiStore } from '../../stores/uiStore';
 import { Card } from '../ui/Card';
 
 interface DailySpendingChartProps {
-  dailyExpenses: RecordSummaryResponse['dailyExpenses'];
+  /** All in the same currency. */
+  dailyExpenses: DailyTotal[];
   /** Month being shown, as "YYYY-MM". */
   month: string;
 }

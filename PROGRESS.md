@@ -142,8 +142,6 @@ src/
 
 | Feature | Frontend Integration Point |
 |---|---|
-| Pagination on records | Replace flat list in `useRecords` with paginated query; add page controls to Records.tsx |
-| Summary/aggregation endpoints | Replace client-side aggregation in Dashboard.tsx with direct API call |
 | Search on records | Add search input to Records.tsx filter bar |
 | Currency conversion | Update SummaryCards + Chart to use converted amounts; add currency selector in Settings |
 | Bulk operations | Add checkboxes to records table; wire bulk-action toolbar |

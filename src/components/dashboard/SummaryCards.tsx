@@ -1,19 +1,16 @@
-import { FinancialRecordResponse } from '../../types/record';
+import { RecordSummaryResponse } from '../../types/record';
 import { AccountResponse } from '../../types/account';
 import { Card } from '../ui/Card';
 import { Amount } from '../ui/Amount';
 import { cn } from '../../lib/cn';
 
 interface SummaryCardsProps {
-  records: FinancialRecordResponse[];
+  summary: RecordSummaryResponse;
   accounts: AccountResponse[];
 }
 
-export function SummaryCards({ records, accounts }: SummaryCardsProps) {
-  const income = records.filter((r) => r.recordType === 'INCOME');
-  const expense = records.filter((r) => r.recordType === 'EXPENSE');
-  const totalIncome = income.reduce((sum, r) => sum + r.amount, 0);
-  const totalExpense = expense.reduce((sum, r) => sum + r.amount, 0);
+export function SummaryCards({ summary, accounts }: SummaryCardsProps) {
+  const { totalIncome, incomeCount, totalExpense, expenseCount } = summary;
   const net = totalIncome - totalExpense;
   const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
 
@@ -26,12 +23,12 @@ export function SummaryCards({ records, accounts }: SummaryCardsProps) {
     {
       label: 'Income',
       node: <Amount value={totalIncome} type="INCOME" className="text-[22px] font-bold tracking-tight" />,
-      sub: `${income.length} ${income.length === 1 ? 'record' : 'records'}`,
+      sub: `${incomeCount} ${incomeCount === 1 ? 'record' : 'records'}`,
     },
     {
       label: 'Expenses',
       node: <Amount value={totalExpense} type="EXPENSE" className="text-[22px] font-bold tracking-tight" />,
-      sub: `${expense.length} ${expense.length === 1 ? 'record' : 'records'}`,
+      sub: `${expenseCount} ${expenseCount === 1 ? 'record' : 'records'}`,
     },
     {
       label: 'Net this month',

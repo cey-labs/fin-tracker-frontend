@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Plus } from 'lucide-react';
-import { useRecords } from '../hooks/useRecords';
+import { useRecordPage, useRecordSummary } from '../hooks/useRecords';
 import { useAccounts } from '../hooks/useAccounts';
 import { useUiStore } from '../stores/uiStore';
 import { SummaryCards } from '../components/dashboard/SummaryCards';
@@ -27,20 +27,16 @@ export function Dashboard() {
   const openNewRecord = useUiStore((s) => s.openNewRecord);
 
   const { startDate, endDate } = useMemo(() => getMonthRange(selectedMonth), [selectedMonth]);
-  const { data: records = [], isLoading: recordsLoading } = useRecords({ startDate, endDate });
+  const { data: summary } = useRecordSummary(startDate, endDate);
+  const { data: recent, isPlaceholderData: isOtherMonth } = useRecordPage({ startDate, endDate }, 0, 5);
   const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
-
-  const recentRecords = useMemo(
-    () => [...records].sort((a, b) => (b.recordDate > a.recordDate ? 1 : -1)).slice(0, 5),
-    [records]
-  );
 
   const monthTitle = new Date(`${selectedMonth}-01T00:00:00`).toLocaleString(undefined, {
     month: 'long',
     year: 'numeric',
   });
 
-  if (recordsLoading || accountsLoading) {
+  if (!summary || !recent || isOtherMonth || accountsLoading) {
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -77,11 +73,11 @@ export function Dashboard() {
         </div>
       </div>
 
-      <SummaryCards records={records} accounts={accounts} />
+      <SummaryCards summary={summary} accounts={accounts} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
-          <CategoryBreakdownChart records={records} />
+          <CategoryBreakdownChart categories={summary.categories} />
         </div>
 
         {/* Account balances */}
@@ -108,18 +104,18 @@ export function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <DailySpendingChart records={records} month={selectedMonth} />
+        <DailySpendingChart dailyExpenses={summary.dailyExpenses} month={selectedMonth} />
 
         {/* Recent records */}
         <Card className="p-[18px]">
           <div className="flex justify-between items-center mb-3">
             <h3 className="text-base font-semibold m-0">Recent records</h3>
           </div>
-          {recentRecords.length === 0 ? (
+          {recent.items.length === 0 ? (
             <p className="text-[13px] text-faint m-0">No records this month.</p>
           ) : (
             <div className="flex flex-col">
-              {recentRecords.map((r) => (
+              {recent.items.map((r) => (
                 <div
                   key={r.id}
                   className="flex items-center gap-[11px] py-[9px] border-b border-line-soft last:border-b-0"

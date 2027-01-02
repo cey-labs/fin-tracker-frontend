@@ -4,11 +4,20 @@ import {
   FinancialRecordResponse,
   FinancialRecordUpdateRequest,
   RecordFilters,
+  RecordSummaryResponse,
 } from '../../types/record';
+import { PageResponse } from '../../types/page';
 
 export const recordsApi = {
-  getAll: (params?: RecordFilters) =>
-    client.get<FinancialRecordResponse[]>('/api/records', { params }).then((r) => r.data),
+  getPage: (filters: RecordFilters, page: number, size: number) =>
+    client
+      .get<PageResponse<FinancialRecordResponse>>('/api/records/page', { params: { ...filters, page, size } })
+      .then((r) => r.data),
+
+  getSummary: (startDate: string, endDate: string) =>
+    client
+      .get<RecordSummaryResponse>('/api/records/summary', { params: { startDate, endDate } })
+      .then((r) => r.data),
 
   getById: (id: number) =>
     client.get<FinancialRecordResponse>(`/api/records/${id}`).then((r) => r.data),

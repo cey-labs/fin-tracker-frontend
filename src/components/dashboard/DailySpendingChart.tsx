@@ -1,29 +1,25 @@
 import { useMemo } from 'react';
-import { FinancialRecordResponse } from '../../types/record';
+import { RecordSummaryResponse } from '../../types/record';
 import { useUiStore } from '../../stores/uiStore';
 import { Card } from '../ui/Card';
 
 interface DailySpendingChartProps {
-  records: FinancialRecordResponse[];
+  dailyExpenses: RecordSummaryResponse['dailyExpenses'];
   /** Month being shown, as "YYYY-MM". */
   month: string;
 }
 
-export function DailySpendingChart({ records, month }: DailySpendingChartProps) {
+export function DailySpendingChart({ dailyExpenses, month }: DailySpendingChartProps) {
   const privacy = useUiStore((s) => s.privacyMode);
 
   const bars = useMemo(() => {
     const [year, m] = month.split('-').map(Number);
     const daysInMonth = new Date(year, m, 0).getDate();
     const perDay = new Array<number>(daysInMonth).fill(0);
-    for (const r of records) {
-      if (r.recordType !== 'EXPENSE') continue;
-      const day = Number(r.recordDate.slice(8, 10));
-      if (day >= 1 && day <= daysInMonth) perDay[day - 1] += r.amount;
-    }
+    for (const { date, total } of dailyExpenses) perDay[Number(date.slice(8, 10)) - 1] = total;
     const max = Math.max(...perDay, 1);
     return perDay.map((v, i) => ({ day: i + 1, value: v, pct: (v / max) * 100 }));
-  }, [records, month]);
+  }, [dailyExpenses, month]);
 
   const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleString(undefined, { month: 'short' });
 

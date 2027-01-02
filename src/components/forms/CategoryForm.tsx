@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { categorySchema, CategoryFormData } from '../../schemas/categorySchema';
+import { categorySchema, CategoryFormData, CategoryFormInput } from '../../schemas/categorySchema';
 import { CategoryResponse } from '../../types/category';
 import { ColorPicker } from '../shared/ColorPicker';
 import { Button } from '../ui/Button';
@@ -19,7 +19,7 @@ export function CategoryForm({ initialData, onSubmit, onCancel }: CategoryFormPr
     watch,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<CategoryFormData>({
+  } = useForm<CategoryFormInput, unknown, CategoryFormData>({
     resolver: zodResolver(categorySchema),
     defaultValues: initialData
       ? { name: initialData.name, categoryType: initialData.categoryType, color: initialData.color, icon: initialData.icon }
@@ -41,8 +41,8 @@ export function CategoryForm({ initialData, onSubmit, onCancel }: CategoryFormPr
             <option value="INCOME">Income</option>
           </Select>
         </Field>
-        <Field label="Icon">
-          <Input {...register('icon')} placeholder="e.g. 🛒" />
+        <Field label="Icon" error={errors.icon?.message}>
+          <Input {...register('icon')} placeholder="e.g. 🛒" invalid={!!errors.icon} />
         </Field>
       </div>
 

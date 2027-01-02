@@ -1,8 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { categoriesApi } from '../api/endpoints/categories';
 import { CategoryCreateRequest, CategoryUpdateRequest } from '../types/category';
 
 const KEY = ['categories'] as const;
+
+/** Records and their totals include category names and colors. */
+const invalidateCategoriesAndRecords = (qc: QueryClient) =>
+  Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ['records'] })]);
 
 export function useCategories() {
   return useQuery({ queryKey: KEY, queryFn: categoriesApi.getAll });
@@ -40,7 +44,7 @@ export function useUpdateCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: CategoryUpdateRequest }) => categoriesApi.update(id, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => invalidateCategoriesAndRecords(qc),
   });
 }
 
@@ -48,6 +52,6 @@ export function useDeleteCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => categoriesApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => invalidateCategoriesAndRecords(qc),
   });
 }

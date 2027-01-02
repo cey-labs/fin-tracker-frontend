@@ -1,4 +1,4 @@
-import { account, expect, test } from './fixtures';
+import { account, expect, submit, test } from './fixtures';
 
 const record = (accountId: number, recordDate: string, changes: object = {}) => ({
   accountId,
@@ -72,4 +72,49 @@ test('the dashboard adds up the selected month', async ({ page, user }) => {
   await expect(page.getByTitle('Test food: 30.50')).toContainText('100%');
   await expect(page.getByTitle('Jan 10: 10.50')).toBeAttached();
   await expect(page.getByTitle('Jan 31: 20.00')).toBeAttached();
+});
+
+test('excluding an account removes it from the dashboard totals straight away', async ({ page, user }) => {
+  const { id: savings } = await user.create('/api/accounts', account('Savings'));
+  const { id: cash } = await user.create('/api/accounts', { ...account('Cash'), initialAmount: 300 });
+  await user.create('/api/records', record(savings, '2026-01-10', { amount: 10 }));
+  await user.create('/api/records', record(cash, '2026-01-10', { amount: 20 }));
+  // Only links from here on, so that cached totals would show
+  await page.goto('/');
+  await page.locator('input[type="month"]').fill('2026-01');
+  await expect(page.getByText('1,270.00')).toBeVisible();
+  await expect(page.getByTitle('Jan 10: 30.00')).toBeAttached();
+
+  await page.getByRole('link', { name: 'Accounts' }).click();
+  await page.locator('div').filter({ has: page.getByRole('heading', { name: 'Cash' }) })
+    .filter({ has: page.getByRole('button', { name: 'Edit' }) }).last()
+    .getByRole('button', { name: 'Edit' }).click();
+  await expect(page.locator('form [name="name"]')).toHaveValue('Cash');
+  await page.getByLabel('Exclude from stats').check();
+  await submit(page);
+
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await page.locator('input[type="month"]').fill('2026-01');
+  await expect(page.getByTitle('Jan 10: 10.00')).toBeAttached();
+  await expect(page.getByText('1 account', { exact: true })).toBeVisible();
+  await expect(page.getByText('1,270.00')).toHaveCount(0);
+});
+
+test('renaming a category updates the dashboard straight away', async ({ page, user }) => {
+  const { id } = await user.create('/api/accounts', account('Savings'));
+  const category = { name: 'Old name', categoryType: 'EXPENSE', color: '#1a7f5a' };
+  const { id: categoryId } = await user.create('/api/categories', category);
+  await user.create('/api/records', record(id, '2026-01-10', { categoryId }));
+  await page.goto('/');
+  await page.locator('input[type="month"]').fill('2026-01');
+  await expect(page.getByTitle('Old name: 5.00')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Categories' }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.locator('form [name="name"]').fill('New name');
+  await submit(page);
+
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await page.locator('input[type="month"]').fill('2026-01');
+  await expect(page.getByTitle('New name: 5.00')).toBeVisible();
 });

@@ -12,13 +12,14 @@ interface SummaryCardsProps {
 export function SummaryCards({ summary, accounts }: SummaryCardsProps) {
   const { totalIncome, incomeCount, totalExpense, expenseCount } = summary;
   const net = totalIncome - totalExpense;
-  const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0);
+  const counted = accounts.filter((a) => !a.excludeFromStatistics);
+  const totalBalance = counted.reduce((sum, a) => sum + a.balance, 0);
 
   const tiles = [
     {
       label: 'Total balance',
       node: <Amount value={totalBalance} colorNegative className="text-[22px] font-bold tracking-tight" />,
-      sub: `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`,
+      sub: `${counted.length} ${counted.length === 1 ? 'account' : 'accounts'}`,
     },
     {
       label: 'Income',

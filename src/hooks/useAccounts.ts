@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountsApi } from '../api/endpoints/accounts';
+import { invalidateRecordsAndBalances } from './useRecords';
 import { AccountCreateRequest, AccountUpdateRequest } from '../types/account';
 
 const KEY = ['accounts'] as const;
@@ -24,7 +25,7 @@ export function useUpdateAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: AccountUpdateRequest }) => accountsApi.update(id, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => invalidateRecordsAndBalances(qc),
   });
 }
 
@@ -32,6 +33,6 @@ export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => accountsApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => invalidateRecordsAndBalances(qc),
   });
 }

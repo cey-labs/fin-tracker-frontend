@@ -80,7 +80,7 @@ export interface CategoryTotal {
   total: number;
 }
 
-/** Totals for a date range. Currencies are not converted. */
+/** Totals for a date range, without accounts excluded from statistics. Currencies are not converted. */
 export interface RecordSummaryResponse {
   totalIncome: number;
   incomeCount: number;

@@ -30,7 +30,6 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
       accountId: record.accountId,
       toAccountId: record.toAccountId,
       amount: record.amount,
-      currency: record.currency,
       recordDate: record.recordDate,
       recordTime: record.recordTime?.slice(0, 5), // the time input rejects seconds
       categoryId: record.categoryId,
@@ -47,7 +46,6 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
       accountId: template.accountId,
       toAccountId: template.toAccountId,
       amount: template.amount,
-      currency: 'USD',
       recordDate: new Date().toISOString().split('T')[0],
       categoryId: template.categoryId,
       labelIds: template.labels.map((l) => l.id),
@@ -60,7 +58,6 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
   return {
     recordType: 'EXPENSE',
     recordDate: new Date().toISOString().split('T')[0],
-    currency: 'USD',
     paymentStatus: 'CLEARED',
     labelIds: [],
     canCreateTemplate: false,
@@ -77,6 +74,7 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
     handleSubmit,
     watch,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<RecordFormInput, unknown, RecordFormData>({
     resolver: zodResolver(recordSchema),
@@ -101,12 +99,16 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
 
   const isTemplateMode = mode === 'template';
 
-  // Totals are kept per currency, so start from the account's own. It can still be changed.
+  // A record is always in the currency of its account, and a transfer stays within one currency
+  const currencyOf = (id: number | null | undefined) => accounts.find((a) => a.id === id)?.currency;
+  const currency = currencyOf(Number(watch('accountId')));
+  const toAccounts = currency ? accounts.filter((a) => a.currency === currency) : accounts;
   const accountField = register('accountId', {
     valueAsNumber: true,
     onChange: (e) => {
-      const account = accounts.find((a) => a.id === Number(e.target.value));
-      if (account) setValue('currency', account.currency, { shouldValidate: true });
+      const newCurrency = currencyOf(Number(e.target.value));
+      const toCurrency = currencyOf(Number(getValues('toAccountId')));
+      if (newCurrency && toCurrency && newCurrency !== toCurrency) setValue('toAccountId', undefined);
     },
   });
 
@@ -129,21 +131,16 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
         />
       )}
 
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="Amount" error={errors.amount?.message} className="col-span-2">
-          <Input
-            {...register('amount', { valueAsNumber: true })}
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder="0.00"
-            invalid={!!errors.amount}
-          />
-        </Field>
-        <Field label="Currency" error={errors.currency?.message}>
-          <Input {...register('currency')} maxLength={3} className="uppercase" invalid={!!errors.currency} />
-        </Field>
-      </div>
+      <Field label={currency ? `Amount (${currency})` : 'Amount'} error={errors.amount?.message}>
+        <Input
+          {...register('amount', { valueAsNumber: true })}
+          type="number"
+          step="0.01"
+          min="0.01"
+          placeholder="0.00"
+          invalid={!!errors.amount}
+        />
+      </Field>
 
       {recordType !== 'TRANSFER' ? (
         <div className="grid grid-cols-2 gap-3">
@@ -174,10 +171,14 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
               ))}
             </Select>
           </Field>
-          <Field label="To account" error={errors.toAccountId?.message}>
+          <Field
+            label="To account"
+            error={errors.toAccountId?.message}
+            hint={toAccounts.length < accounts.length ? `Only ${currency} accounts` : undefined}
+          >
             <Select {...register('toAccountId', { valueAsNumber: true })} invalid={!!errors.toAccountId}>
               <option value="">Select…</option>
-              {accounts.map((a) => (
+              {toAccounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
             </Select>

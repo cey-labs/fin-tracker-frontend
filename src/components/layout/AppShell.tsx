@@ -137,7 +137,6 @@ export function AppShell() {
     await createRecord.mutateAsync({
       accountId: data.accountId!,
       amount: data.amount,
-      currency: data.currency,
       recordType: data.recordType,
       categoryId: data.categoryId,
       labelIds: data.labelIds,

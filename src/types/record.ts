@@ -5,7 +5,6 @@ export interface FinancialRecordCreateRequest {
   userId?: number;
   accountId: number;
   amount: number;
-  currency: string;
   recordType: RecordType;
   categoryId?: number;
   labelIds?: number[];
@@ -24,7 +23,6 @@ export interface FinancialRecordCreateRequest {
 export interface FinancialRecordUpdateRequest {
   accountId: number;
   amount: number;
-  currency: string;
   recordType: RecordType;
   categoryId?: number;
   labelIds?: number[];

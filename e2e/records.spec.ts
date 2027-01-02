@@ -178,31 +178,59 @@ test('shows which required fields are missing', async ({ page, user }) => {
   await user.create('/api/accounts', account('Savings'));
   await page.goto('/records');
   await openNewRecord(page);
-  await field(page, 'currency').fill('US');
   await page.getByRole('button', { name: 'Save record' }).click();
 
   await expect(page.getByText('Amount is required')).toBeVisible();
-  await expect(page.getByText('Must be 3 letters')).toBeVisible();
 
   // These are only checked once the other fields are valid
   await field(page, 'amount').fill('5');
-  await field(page, 'currency').fill('USD');
   await page.getByRole('button', { name: 'Save record' }).click();
 
   await expect(page.getByText('Account is required')).toBeVisible();
   await expect(page.getByText('Category is required')).toBeVisible();
 });
 
-test('a new record uses the currency of its account, and saves it in capitals', async ({ page, user }) => {
+test('a record is in the currency of its account', async ({ page, user }) => {
   await user.create('/api/accounts', { ...account('Rupees'), currency: 'LKR' });
   await page.goto('/records');
   await openNewRecord(page);
   await field(page, 'amount').fill('5');
   await field(page, 'accountId').selectOption({ label: 'Rupees (LKR)' });
-  await expect(field(page, 'currency')).toHaveValue('LKR');
-  await field(page, 'currency').fill('eur');
+  await expect(page.getByText('Amount (LKR)')).toBeVisible();
   await field(page, 'categoryId').selectOption({ index: 1 });
   await submit(page);
 
-  await expect(page.locator('table').getByText('−EUR 5.00')).toBeVisible();
+  await expect(page.locator('table').getByText('−LKR 5.00')).toBeVisible();
+});
+
+test('a transfer only offers accounts in the same currency', async ({ page, user }) => {
+  await user.create('/api/accounts', account('Dollars'));
+  await user.create('/api/accounts', account('More dollars'));
+  await user.create('/api/accounts', { ...account('Rupees'), currency: 'LKR' });
+  await page.goto('/records');
+  await openNewRecord(page);
+  await page.locator('form').getByText('Transfer', { exact: true }).click();
+  const to = field(page, 'toAccountId');
+  await field(page, 'accountId').selectOption({ label: 'Dollars' });
+  await expect(to.locator('option')).toHaveText(['Select…', 'Dollars', 'More dollars']);
+  await expect(page.getByText('Only USD accounts')).toBeVisible();
+  await to.selectOption({ label: 'More dollars' });
+
+  // The chosen account no longer fits, so it is cleared
+  await field(page, 'accountId').selectOption({ label: 'Rupees' });
+  await expect(to).toHaveValue('');
+  await field(page, 'amount').fill('5');
+  await page.getByRole('button', { name: 'Save record' }).click();
+  await expect(page.getByText('To account is required')).toBeVisible();
+});
+
+test('the currency of an account with records cannot change', async ({ page, user }) => {
+  const { id } = await user.create('/api/accounts', account('Savings'));
+  await user.create('/api/records', { accountId: id, amount: 5, recordType: 'EXPENSE', recordDate: '2026-01-15' });
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await field(page, 'currency').fill('LKR');
+  await page.locator('form button[type="submit"]').click();
+
+  await expect(page.getByRole('alert')).toContainText('Cannot change the currency of an account that has records');
 });

@@ -54,7 +54,6 @@ export function Records() {
       body: {
         accountId: data.accountId!,
         amount: data.amount,
-        currency: data.currency,
         recordType: data.recordType,
         categoryId: data.categoryId,
         labelIds: data.labelIds,

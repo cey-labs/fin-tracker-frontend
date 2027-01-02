@@ -71,3 +71,23 @@ export interface RecordFilters {
   startDate?: string;
   endDate?: string;
 }
+
+export interface CategoryTotal {
+  categoryId: number;
+  categoryName: string;
+  color: string;
+  recordType: 'EXPENSE' | 'INCOME';
+  total: number;
+}
+
+/** Totals for a date range. Currencies are not converted. */
+export interface RecordSummaryResponse {
+  totalIncome: number;
+  incomeCount: number;
+  totalExpense: number;
+  expenseCount: number;
+  /** Largest first. Records without a category are left out. */
+  categories: CategoryTotal[];
+  /** Only the days that have expenses. */
+  dailyExpenses: { date: string; total: number }[];
+}

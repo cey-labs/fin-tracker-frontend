@@ -1,4 +1,4 @@
-import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { recordsApi } from '../api/endpoints/records';
 import { FinancialRecordCreateRequest, FinancialRecordUpdateRequest, RecordFilters } from '../types/record';
 
@@ -8,8 +8,20 @@ const KEY = ['records'] as const;
 export const invalidateRecordsAndBalances = (qc: QueryClient) =>
   Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ['accounts'] })]);
 
-export function useRecords(filters?: RecordFilters) {
-  return useQuery({ queryKey: [...KEY, filters], queryFn: () => recordsApi.getAll(filters) });
+/** One page of records, newest first. Keeps showing the previous page while the next one loads. */
+export function useRecordPage(filters: RecordFilters, page = 0, size = 20) {
+  return useQuery({
+    queryKey: [...KEY, 'page', filters, page, size],
+    queryFn: () => recordsApi.getPage(filters, page, size),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useRecordSummary(startDate: string, endDate: string) {
+  return useQuery({
+    queryKey: [...KEY, 'summary', startDate, endDate],
+    queryFn: () => recordsApi.getSummary(startDate, endDate),
+  });
 }
 
 export function useRecord(id: number) {

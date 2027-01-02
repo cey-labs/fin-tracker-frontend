@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react';
 import { PieChart } from 'lucide-react';
-import { FinancialRecordResponse } from '../../types/record';
-import { useCategories } from '../../hooks/useCategories';
+import { CategoryTotal } from '../../types/record';
 import { useUiStore } from '../../stores/uiStore';
 import { Card } from '../ui/Card';
 import { Amount } from '../ui/Amount';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { PALETTE } from '../../lib/palette';
 
 interface CategoryBreakdownChartProps {
-  records: FinancialRecordResponse[];
+  categories: CategoryTotal[];
 }
 
 interface Slice {
+  id: number;
   name: string;
   value: number;
   pct: number;
@@ -22,28 +21,21 @@ interface Slice {
 // 2px-equivalent surface gap between donut segments (in % of the circle).
 const GAP = 1.2;
 
-export function CategoryBreakdownChart({ records }: CategoryBreakdownChartProps) {
+export function CategoryBreakdownChart({ categories }: CategoryBreakdownChartProps) {
   const [type, setType] = useState<'EXPENSE' | 'INCOME'>('EXPENSE');
-  const { data: categories = [] } = useCategories();
   const privacy = useUiStore((s) => s.privacyMode);
 
   const slices = useMemo<Slice[]>(() => {
-    const colorByName = new Map(categories.map((c) => [c.name, c.color]));
-    const grouped = new Map<string, number>();
-    for (const r of records) {
-      if (r.recordType !== type || !r.categoryName) continue;
-      grouped.set(r.categoryName, (grouped.get(r.categoryName) ?? 0) + r.amount);
-    }
-    const total = [...grouped.values()].reduce((a, b) => a + b, 0);
-    return [...grouped.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, value], i) => ({
-        name,
-        value,
-        pct: total > 0 ? (value / total) * 100 : 0,
-        color: colorByName.get(name) ?? PALETTE[i % PALETTE.length],
-      }));
-  }, [records, categories, type]);
+    const ofType = categories.filter((c) => c.recordType === type);
+    const total = ofType.reduce((sum, c) => sum + c.total, 0);
+    return ofType.map((c) => ({
+      id: c.categoryId,
+      name: c.categoryName,
+      value: c.total,
+      pct: total > 0 ? (c.total / total) * 100 : 0,
+      color: c.color,
+    }));
+  }, [categories, type]);
 
   const total = slices.reduce((sum, s) => sum + s.value, 0);
 
@@ -103,7 +95,7 @@ export function CategoryBreakdownChart({ records }: CategoryBreakdownChartProps)
           </div>
           <div className="flex-1 min-w-[200px] flex flex-col gap-[9px]">
             {slices.map((s) => (
-              <div key={s.name} className="flex items-center gap-[9px]" title={`${s.name}: ${s.value.toFixed(2)}`}>
+              <div key={s.id} className="flex items-center gap-[9px]" title={`${s.name}: ${s.value.toFixed(2)}`}>
                 <span className="w-[9px] h-[9px] rounded-full flex-none" style={{ backgroundColor: s.color }} />
                 <span className="flex-1 text-[13px] truncate">{s.name}</span>
                 <span className="text-xs text-muted tabular-nums">{s.pct.toFixed(0)}%</span>

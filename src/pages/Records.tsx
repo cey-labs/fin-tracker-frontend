@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, List } from 'lucide-react';
-import { useRecords, useUpdateRecord, useDeleteRecord } from '../hooks/useRecords';
+import { useRecordPage, useUpdateRecord, useDeleteRecord } from '../hooks/useRecords';
 import { useAccounts } from '../hooks/useAccounts';
 import { useCategories } from '../hooks/useCategories';
 import { useUiStore } from '../stores/uiStore';
@@ -13,6 +13,7 @@ import { Amount } from '../components/ui/Amount';
 import { Input, Select } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Pager } from '../components/ui/Pager';
 import { FinancialRecordResponse, RecordFilters } from '../types/record';
 import { RecordFormData } from '../schemas/recordSchema';
 
@@ -22,16 +23,29 @@ const td = 'px-4 py-[11px] border-b border-line-soft';
 
 export function Records() {
   const [filters, setFilters] = useState<RecordFilters>({});
+  const [page, setPage] = useState(0);
   const [editRecord, setEditRecord] = useState<FinancialRecordResponse | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  const { data: records = [], isLoading } = useRecords(filters);
+  const { data, isLoading, isPlaceholderData } = useRecordPage(filters, page);
+  const records = data?.items ?? [];
+  const totalItems = data?.totalItems ?? 0;
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const updateRecord = useUpdateRecord();
   const deleteRecord = useDeleteRecord();
   const openNewRecord = useUiStore((s) => s.openNewRecord);
   const showToast = useUiStore((s) => s.showToast);
+
+  // Deleting the only record on the last page leaves that page empty, so go back to the one before it
+  if (data && !isPlaceholderData && page > 0 && page >= data.totalPages) {
+    setPage(Math.max(0, data.totalPages - 1));
+  }
+
+  const changeFilters = (changes: RecordFilters) => {
+    setFilters({ ...filters, ...changes });
+    setPage(0);
+  };
 
   const handleUpdate = async (data: RecordFormData) => {
     if (!editRecord) return;
@@ -82,7 +96,7 @@ export function Records() {
       <Card className="p-3.5 mb-3.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <Select
           value={filters.accountId ?? ''}
-          onChange={(e) => setFilters({ ...filters, accountId: e.target.value ? Number(e.target.value) : undefined })}
+          onChange={(e) => changeFilters({ accountId: e.target.value ? Number(e.target.value) : undefined })}
         >
           <option value="">All accounts</option>
           {accounts.map((a) => (
@@ -91,7 +105,7 @@ export function Records() {
         </Select>
         <Select
           value={filters.categoryId ?? ''}
-          onChange={(e) => setFilters({ ...filters, categoryId: e.target.value ? Number(e.target.value) : undefined })}
+          onChange={(e) => changeFilters({ categoryId: e.target.value ? Number(e.target.value) : undefined })}
         >
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -100,7 +114,7 @@ export function Records() {
         </Select>
         <Select
           value={filters.recordType ?? ''}
-          onChange={(e) => setFilters({ ...filters, recordType: (e.target.value || undefined) as RecordFilters['recordType'] })}
+          onChange={(e) => changeFilters({ recordType: (e.target.value || undefined) as RecordFilters['recordType'] })}
         >
           <option value="">All types</option>
           <option value="EXPENSE">Expense</option>
@@ -111,13 +125,13 @@ export function Records() {
           <Input
             type="date"
             value={filters.startDate ?? ''}
-            onChange={(e) => setFilters({ ...filters, startDate: e.target.value || undefined })}
+            onChange={(e) => changeFilters({ startDate: e.target.value || undefined })}
             className="flex-1 min-w-0"
           />
           <Input
             type="date"
             value={filters.endDate ?? ''}
-            onChange={(e) => setFilters({ ...filters, endDate: e.target.value || undefined })}
+            onChange={(e) => changeFilters({ endDate: e.target.value || undefined })}
             className="flex-1 min-w-0"
           />
         </div>
@@ -200,7 +214,7 @@ export function Records() {
               </table>
             </div>
             <div className="px-4 py-3 text-xs text-muted">
-              {records.length} {records.length === 1 ? 'record' : 'records'}
+              {totalItems} {totalItems === 1 ? 'record' : 'records'}
             </div>
           </Card>
 
@@ -230,6 +244,8 @@ export function Records() {
               </Card>
             ))}
           </div>
+
+          <Pager page={page} totalPages={data?.totalPages ?? 0} onChange={setPage} />
         </>
       )}
 

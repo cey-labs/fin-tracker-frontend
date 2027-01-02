@@ -19,8 +19,8 @@ interface TemplateFormProps {
 }
 
 export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormProps) {
-  const { data: accounts = [] } = useAccounts();
-  const { data: allCategories = [] } = useCategories();
+  const { data: accounts } = useAccounts();
+  const { data: allCategories } = useCategories();
   const { data: labels = [] } = useLabels();
 
   const {
@@ -50,9 +50,6 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
   const recordType = watch('recordType');
   const labelIds = watch('labelIds') || [];
 
-  const filteredCategories =
-    recordType === 'TRANSFER' ? [] : allCategories.filter((c) => c.categoryType === recordType);
-
   useEffect(() => {
     if (recordType === 'TRANSFER') {
       setValue('categoryId', undefined);
@@ -63,10 +60,22 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
     }
   }, [recordType, setValue]);
 
+  const changeType = (type: RecordType) => {
+    if (type === recordType) return;
+    setValue('categoryId', undefined); // each category is for one type
+    setValue('recordType', type, { shouldValidate: true });
+  };
+
+  // A select can only show its value once it has the options
+  if (!accounts || !allCategories) return <div className="h-96 bg-line-soft rounded-card animate-pulse" />;
+
+  const filteredCategories =
+    recordType === 'TRANSFER' ? [] : allCategories.filter((c) => c.categoryType === recordType);
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
       <Field label="Template name" error={errors.name?.message}>
-        <Input {...register('name')} placeholder="e.g. Monthly rent" invalid={!!errors.name} />
+        <Input {...register('name')} autoFocus placeholder="e.g. Monthly rent" invalid={!!errors.name} />
       </Field>
 
       <SegmentedControl<RecordType>
@@ -76,7 +85,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
           { value: 'TRANSFER', label: 'Transfer' },
         ]}
         value={recordType}
-        onChange={(v) => setValue('recordType', v, { shouldValidate: true })}
+        onChange={changeType}
       />
 
       <Field label="Amount" error={errors.amount?.message} hint="Optional — can be set when using the template">
@@ -130,7 +139,7 @@ export function TemplateForm({ initialData, onSubmit, onCancel }: TemplateFormPr
         </div>
       )}
 
-      <Field label="Labels">
+      <Field group label="Labels">
         <MultiSelect labels={labels} selectedIds={labelIds} onChange={(ids) => setValue('labelIds', ids)} />
       </Field>
 

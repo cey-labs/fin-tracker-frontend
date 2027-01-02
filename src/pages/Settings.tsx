@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { dateOfBirth } from '../schemas/dateOfBirth';
 import { usersApi } from '../api/endpoints/users';
 import { useAuthStore } from '../stores/authStore';
 import { useUiStore } from '../stores/uiStore';
 import { ConfirmModal } from '../components/shared/ConfirmModal';
+import { DateOfBirthInput } from '../components/shared/DateOfBirthInput';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input, Field } from '../components/ui/Input';
@@ -15,7 +17,7 @@ import { Input, Field } from '../components/ui/Input';
 const profileSchema = z.object({
   name: z.string().min(1, 'Name is required').max(255, 'Name too long'),
   email: z.email('Invalid email'),
-  dateOfBirth: z.string().min(1, 'Date of birth is required'),
+  dateOfBirth,
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
@@ -38,6 +40,7 @@ export function Settings() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting, isDirty },
@@ -81,13 +84,19 @@ export function Settings() {
         <h3 className="text-base font-semibold m-0 mb-3.5">Profile</h3>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
           <Field label="Name" error={errors.name?.message}>
-            <Input {...register('name')} invalid={!!errors.name} />
+            <Input {...register('name')} autoComplete="name" invalid={!!errors.name} />
           </Field>
           <Field label="Email" error={errors.email?.message}>
-            <Input {...register('email')} type="email" invalid={!!errors.email} />
+            <Input {...register('email')} type="email" autoComplete="email" invalid={!!errors.email} />
           </Field>
-          <Field label="Date of birth" error={errors.dateOfBirth?.message} hint={user ? `Age: ${user.age}` : undefined}>
-            <Input {...register('dateOfBirth')} type="date" invalid={!!errors.dateOfBirth} />
+          <Field group label="Date of birth" error={errors.dateOfBirth?.message} hint={user ? `Age: ${user.age}` : undefined}>
+            <Controller
+              name="dateOfBirth"
+              control={control}
+              render={({ field: { ref, value, onChange, onBlur } }) => (
+                <DateOfBirthInput ref={ref} value={value} onChange={onChange} onBlur={onBlur} invalid={!!errors.dateOfBirth} />
+              )}
+            />
           </Field>
           <div>
             <Button type="submit" disabled={isSubmitting || !isDirty}>Save profile</Button>

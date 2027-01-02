@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, ReactNode } from 'react';
+import { createContext, ComponentProps, ReactNode, useContext, useId } from 'react';
 import { cn } from '../../lib/cn';
 
 export const fieldClasses =
@@ -6,25 +6,43 @@ export const fieldClasses =
   'focus:outline-none focus:border-accent focus:ring-[3px] focus:ring-accent-soft ' +
   'disabled:bg-line-soft disabled:text-muted transition-colors';
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+/** Connects a Field's label and message to the input inside it. */
+const FieldContext = createContext<{ id?: string; 'aria-describedby'?: string }>({});
+
+interface InputProps extends ComponentProps<'input'> {
   invalid?: boolean;
 }
 
 export function Input({ invalid, className, ...props }: InputProps) {
-  return <input className={cn(fieldClasses, invalid && 'border-danger', className)} {...props} />;
+  const field = useContext(FieldContext);
+  const isNumber = props.type === 'number';
+  return (
+    <input
+      {...field}
+      aria-invalid={invalid || undefined}
+      max={props.type === 'date' ? '9999-12-31' : undefined} // otherwise a year can have 6 digits
+      inputMode={isNumber ? 'decimal' : undefined}
+      // Scrolling over a focused number input would change the number
+      onWheel={isNumber ? (e) => e.currentTarget.blur() : undefined}
+      className={cn(fieldClasses, invalid && 'border-danger', className)}
+      {...props}
+    />
+  );
 }
 
-interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+interface SelectProps extends ComponentProps<'select'> {
   invalid?: boolean;
 }
 
 export function Select({ invalid, className, ...props }: SelectProps) {
+  const field = useContext(FieldContext);
   return (
     <select
+      {...field}
+      aria-invalid={invalid || undefined}
       className={cn(
         fieldClasses,
-        'appearance-none pr-8 bg-no-repeat bg-[right_10px_center]',
-        "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")]",
+        'select-arrow appearance-none pr-8',
         invalid && 'border-danger',
         className
       )}
@@ -33,12 +51,20 @@ export function Select({ invalid, className, ...props }: SelectProps) {
   );
 }
 
-interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+interface TextareaProps extends ComponentProps<'textarea'> {
   invalid?: boolean;
 }
 
 export function Textarea({ invalid, className, ...props }: TextareaProps) {
-  return <textarea className={cn(fieldClasses, invalid && 'border-danger', className)} {...props} />;
+  const field = useContext(FieldContext);
+  return (
+    <textarea
+      {...field}
+      aria-invalid={invalid || undefined}
+      className={cn(fieldClasses, invalid && 'border-danger', className)}
+      {...props}
+    />
+  );
 }
 
 interface FieldProps {
@@ -46,16 +72,35 @@ interface FieldProps {
   error?: string;
   hint?: string;
   className?: string;
+  /** For several controls under one label, such as a row of buttons. */
+  group?: boolean;
   children: ReactNode;
 }
 
-export function Field({ label, error, hint, className, children }: FieldProps) {
+export function Field({ label, error, hint, className, group, children }: FieldProps) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const messageId = `${id}-message`;
+  const describedBy = error || hint ? messageId : undefined;
+  const labelClasses = 'block text-[13px] font-semibold mb-1.5';
+  const message = (error || hint) && (
+    <p id={messageId} className={cn('text-xs mt-1', error ? 'text-danger' : 'text-muted')}>{error || hint}</p>
+  );
+
+  if (group) {
+    return (
+      <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className={className}>
+        <span id={labelId} className={labelClasses}>{label}</span>
+        {children}
+        {message}
+      </div>
+    );
+  }
   return (
     <div className={className}>
-      <label className="block text-[13px] font-semibold mb-1.5">{label}</label>
-      {children}
-      {error && <p className="text-xs text-danger mt-1">{error}</p>}
-      {!error && hint && <p className="text-xs text-muted mt-1">{hint}</p>}
+      <label htmlFor={id} className={labelClasses}>{label}</label>
+      <FieldContext value={{ id, 'aria-describedby': describedBy }}>{children}</FieldContext>
+      {message}
     </div>
   );
 }

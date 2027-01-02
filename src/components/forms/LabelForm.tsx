@@ -31,10 +31,10 @@ export function LabelForm({ initialData, onSubmit, onCancel }: LabelFormProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
       <Field label="Name" error={errors.name?.message}>
-        <Input {...register('name')} placeholder="e.g. recurring" invalid={!!errors.name} />
+        <Input {...register('name')} autoFocus placeholder="e.g. recurring" invalid={!!errors.name} />
       </Field>
 
-      <Field label="Color" error={errors.color?.message}>
+      <Field group label="Color" error={errors.color?.message}>
         <ColorPicker color={color} onChange={(c) => setValue('color', c)} />
       </Field>
 

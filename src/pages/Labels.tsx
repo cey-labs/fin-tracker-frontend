@@ -93,6 +93,7 @@ export function Labels() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search labels…"
+        aria-label="Search labels"
         className="mb-3.5"
       />
 

@@ -102,6 +102,7 @@ export function Categories() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search categories…"
+        aria-label="Search categories"
         className="mb-3.5"
       />
 

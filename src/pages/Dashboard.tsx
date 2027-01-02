@@ -3,14 +3,15 @@ import { Plus } from 'lucide-react';
 import { useRecordPage, useRecordSummary } from '../hooks/useRecords';
 import { useAccounts } from '../hooks/useAccounts';
 import { useUiStore } from '../stores/uiStore';
+import { today } from '../lib/date';
 import { SummaryCards } from '../components/dashboard/SummaryCards';
+import { MonthPicker } from '../components/dashboard/MonthPicker';
 import { CategoryBreakdownChart } from '../components/dashboard/CategoryBreakdownChart';
 import { DailySpendingChart } from '../components/dashboard/DailySpendingChart';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Amount } from '../components/ui/Amount';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { Input } from '../components/ui/Input';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 
 function getMonthRange(month: string) {
@@ -21,22 +22,44 @@ function getMonthRange(month: string) {
 }
 
 export function Dashboard() {
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  });
-  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState(() => today().slice(0, 7));
   const openNewRecord = useUiStore((s) => s.openNewRecord);
-
-  const { startDate, endDate } = useMemo(() => getMonthRange(selectedMonth), [selectedMonth]);
-  const { data: summary } = useRecordSummary(startDate, endDate);
-  const { data: recent, isPlaceholderData: isOtherMonth } = useRecordPage({ startDate, endDate }, 0, 5);
-  const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
 
   const monthTitle = new Date(`${selectedMonth}-01T00:00:00`).toLocaleString(undefined, {
     month: 'long',
     year: 'numeric',
   });
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight m-0">Dashboard</h1>
+          <p className="text-xs text-muted m-0 mt-0.5">{monthTitle}</p>
+        </div>
+        <div className="flex gap-2.5 items-center flex-wrap">
+          <MonthPicker month={selectedMonth} onChange={setSelectedMonth} />
+          <Button onClick={openNewRecord}>
+            <Plus size={14} strokeWidth={2.5} />
+            Add record
+          </Button>
+        </div>
+      </div>
+
+      <MonthOverview month={selectedMonth} />
+    </div>
+  );
+}
+
+/** Apart from the header, so that the month picker stays in place, and in focus, while a month loads. */
+function MonthOverview({ month }: { month: string }) {
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
+
+  const { startDate, endDate } = useMemo(() => getMonthRange(month), [month]);
+  const { data: summary } = useRecordSummary(startDate, endDate);
+  const { data: recent, isPlaceholderData: isOtherMonth } = useRecordPage({ startDate, endDate }, 0, 5);
+  const { data: accounts = [], isLoading: accountsLoading } = useAccounts();
 
   if (!summary || !recent || isOtherMonth || accountsLoading) {
     return (
@@ -69,26 +92,6 @@ export function Dashboard() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-tight m-0">Dashboard</h1>
-          <p className="text-xs text-muted m-0 mt-0.5">{monthTitle}</p>
-        </div>
-        <div className="flex gap-2.5 items-center">
-          <Input
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="w-auto"
-          />
-          <Button onClick={openNewRecord}>
-            <Plus size={14} strokeWidth={2.5} />
-            Add record
-          </Button>
-        </div>
-      </div>
-
       <SummaryCards totals={summary.totals} accounts={countedAccounts} currencies={currencies} />
 
       {currencies.length > 1 && (
@@ -136,7 +139,7 @@ export function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <DailySpendingChart dailyExpenses={summary.dailyExpenses.filter(inChart)} month={selectedMonth} />
+        <DailySpendingChart dailyExpenses={summary.dailyExpenses.filter(inChart)} month={month} />
 
         {/* Recent records */}
         <Card className="p-[18px]">

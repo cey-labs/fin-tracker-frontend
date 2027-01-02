@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus, List } from 'lucide-react';
 import { useRecordPage, useUpdateRecord, useDeleteRecord } from '../hooks/useRecords';
 import { useAccounts } from '../hooks/useAccounts';
@@ -24,6 +24,8 @@ const td = 'px-4 py-[11px] border-b border-line-soft';
 export function Records() {
   const [filters, setFilters] = useState<RecordFilters>({});
   const [page, setPage] = useState(0);
+  const [searchText, setSearchText] = useState('');
+  const searchTimer = useRef<number | undefined>(undefined);
   const [editRecord, setEditRecord] = useState<FinancialRecordResponse | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
@@ -43,9 +45,18 @@ export function Records() {
   }
 
   const changeFilters = (changes: RecordFilters) => {
-    setFilters({ ...filters, ...changes });
+    setFilters((current) => ({ ...current, ...changes }));
     setPage(0);
   };
+
+  // Wait until typing pauses, instead of loading records for every letter
+  const handleSearch = (text: string) => {
+    setSearchText(text);
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => changeFilters({ search: text.trim() || undefined }), 300);
+  };
+
+  const isFiltered = Object.values(filters).some((value) => value !== undefined);
 
   const handleUpdate = async (data: RecordFormData) => {
     if (!editRecord) return;
@@ -93,6 +104,14 @@ export function Records() {
 
       {/* Filter bar */}
       <Card className="p-3.5 mb-3.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <Input
+          type="search"
+          value={searchText}
+          onChange={(e) => handleSearch(e.target.value)}
+          placeholder="Search notes and payers…"
+          aria-label="Search notes and payers"
+          className="col-span-2 lg:col-span-4"
+        />
         <Select
           value={filters.accountId ?? ''}
           onChange={(e) => changeFilters({ accountId: e.target.value ? Number(e.target.value) : undefined })}
@@ -142,6 +161,8 @@ export function Records() {
             <div key={i} className="h-14 bg-line-soft rounded-card animate-pulse" />
           ))}
         </div>
+      ) : records.length === 0 && isFiltered ? (
+        <EmptyState icon={List} title="No matching records" description="Try a different search or fewer filters." />
       ) : records.length === 0 ? (
         <EmptyState
           icon={List}

@@ -142,6 +142,5 @@ src/
 
 | Feature | Frontend Integration Point |
 |---|---|
-| Search on records | Add search input to Records.tsx filter bar |
 | Currency conversion | Update SummaryCards + Chart to use converted amounts; add currency selector in Settings |
 | Bulk operations | Add checkboxes to records table; wire bulk-action toolbar |

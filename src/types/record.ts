@@ -68,6 +68,8 @@ export interface RecordFilters {
   recordType?: RecordType;
   startDate?: string;
   endDate?: string;
+  /** Text in the note or payer. */
+  search?: string;
 }
 
 export interface TypeTotal {

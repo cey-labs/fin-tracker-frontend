@@ -141,3 +141,35 @@ test('the dashboard keeps currencies apart', async ({ page, user }) => {
   await expect(page.getByTitle('Jan 10: 10.00')).toBeAttached();
   await expect(page.getByTitle('Jan 11: 0.00')).toBeAttached();
 });
+
+test('searches notes and payers together with the other filters', async ({ page, user }) => {
+  const { id: savings } = await user.create('/api/accounts', account('Savings'));
+  const { id: cash } = await user.create('/api/accounts', account('Cash'));
+  await user.create('/api/records', record(savings, '2026-01-10', { note: 'Birthday cake' }));
+  await user.create('/api/records', record(cash, '2026-01-11', { note: 'Flour', payer: 'Cake shop' }));
+  await user.create('/api/records', record(savings, '2026-01-12', { note: 'Bus ticket' }));
+  await page.goto('/records');
+  const table = page.locator('table');
+  await expect(page.getByText('3 records')).toBeVisible();
+
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'GET' && r.url().includes('/api/records/page')) requests.push(r.url());
+  });
+  const search = page.getByLabel('Search notes and payers');
+  await search.pressSequentially('CAKE', { delay: 20 });
+  await expect(page.getByText('2 records')).toBeVisible();
+  await expect(table.getByText('Birthday cake')).toBeVisible();
+  await expect(table.getByText('Flour')).toBeVisible();
+  expect(requests).toHaveLength(1); // not one for every letter
+
+  await page.locator('select').first().selectOption({ label: 'Cash' });
+  await expect(page.getByText('1 record', { exact: true })).toBeVisible();
+  await expect(table.getByText('Flour')).toBeVisible();
+
+  await search.fill('nothing like this');
+  await expect(page.getByText('No matching records')).toBeVisible();
+  await search.fill('');
+  await page.locator('select').first().selectOption('');
+  await expect(page.getByText('3 records')).toBeVisible();
+});

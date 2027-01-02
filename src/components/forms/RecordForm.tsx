@@ -5,6 +5,7 @@ import { recordSchema, RecordFormData, RecordFormInput } from '../../schemas/rec
 import { FinancialRecordResponse } from '../../types/record';
 import { TemplateResponse } from '../../types/template';
 import { RecordType, paymentTypeLabels } from '../../types/enums';
+import { today } from '../../lib/date';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useLabels } from '../../hooks/useLabels';
@@ -46,7 +47,7 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
       accountId: template.accountId,
       toAccountId: template.toAccountId,
       amount: template.amount,
-      recordDate: new Date().toISOString().split('T')[0],
+      recordDate: today(),
       categoryId: template.categoryId,
       labelIds: template.labels.map((l) => l.id),
       note: template.note,
@@ -57,7 +58,7 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
   }
   return {
     recordType: 'EXPENSE',
-    recordDate: new Date().toISOString().split('T')[0],
+    recordDate: today(),
     paymentStatus: 'CLEARED',
     labelIds: [],
     canCreateTemplate: false,
@@ -65,8 +66,8 @@ function getDefaults(mode: FormMode, record?: FinancialRecordResponse, template?
 }
 
 export function RecordForm({ mode, record, template, onSubmit, onCancel }: RecordFormProps) {
-  const { data: accounts = [] } = useAccounts();
-  const { data: allCategories = [] } = useCategories();
+  const { data: accounts } = useAccounts();
+  const { data: allCategories } = useCategories();
   const { data: labels = [] } = useLabels();
 
   const {
@@ -84,9 +85,6 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
   const recordType = watch('recordType');
   const labelIds = watch('labelIds') || [];
 
-  const filteredCategories =
-    recordType === 'TRANSFER' ? [] : allCategories.filter((c) => c.categoryType === recordType);
-
   useEffect(() => {
     if (recordType === 'TRANSFER') {
       setValue('categoryId', undefined);
@@ -96,6 +94,18 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
       setValue('toAccountId', undefined);
     }
   }, [recordType, setValue]);
+
+  const changeType = (type: RecordType) => {
+    if (type === recordType) return;
+    setValue('categoryId', undefined); // each category is for one type
+    setValue('recordType', type, { shouldValidate: true });
+  };
+
+  // A select can only show its value once it has the options
+  if (!accounts || !allCategories) return <div className="h-96 bg-line-soft rounded-card animate-pulse" />;
+
+  const filteredCategories =
+    recordType === 'TRANSFER' ? [] : allCategories.filter((c) => c.categoryType === recordType);
 
   const isTemplateMode = mode === 'template';
 
@@ -127,13 +137,14 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
             { value: 'TRANSFER', label: 'Transfer' },
           ]}
           value={recordType}
-          onChange={(v) => setValue('recordType', v, { shouldValidate: true })}
+          onChange={changeType}
         />
       )}
 
       <Field label={currency ? `Amount (${currency})` : 'Amount'} error={errors.amount?.message}>
         <Input
           {...register('amount', { valueAsNumber: true })}
+          autoFocus
           type="number"
           step="0.01"
           min="0.01"
@@ -195,7 +206,7 @@ export function RecordForm({ mode, record, template, onSubmit, onCancel }: Recor
         </Field>
       </div>
 
-      <Field label="Labels">
+      <Field group label="Labels">
         <MultiSelect labels={labels} selectedIds={labelIds} onChange={(ids) => setValue('labelIds', ids)} />
       </Field>
 

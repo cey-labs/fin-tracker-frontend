@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { Plus, FileText } from 'lucide-react';
 import { useTemplates, useCreateTemplate, useUpdateTemplate, useDeleteTemplate, useUseTemplate } from '../hooks/useTemplates';
+import { useAccounts } from '../hooks/useAccounts';
 import { useUiStore } from '../stores/uiStore';
+import { today } from '../lib/date';
 import { TemplateForm } from '../components/forms/TemplateForm';
 import { ConfirmModal } from '../components/shared/ConfirmModal';
 import { StatusBadge } from '../components/shared/StatusBadge';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Amount } from '../components/ui/Amount';
-import { Input, Field } from '../components/ui/Input';
+import { Input, Select, Field } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { TemplateResponse } from '../types/template';
@@ -19,11 +21,13 @@ export function Templates() {
   const [modal, setModal] = useState<{ type: 'create' | 'edit'; template?: TemplateResponse } | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [useTemplateModal, setUseTemplateModal] = useState<TemplateResponse | null>(null);
-  const [useDate, setUseDate] = useState(new Date().toISOString().split('T')[0]);
+  const [useDate, setUseDate] = useState(today);
   const [useAmount, setUseAmount] = useState('');
+  const [useAccountId, setUseAccountId] = useState('');
   const showToast = useUiStore((s) => s.showToast);
 
   const { data: templates = [], isLoading } = useTemplates();
+  const { data: accounts = [] } = useAccounts();
   const createTemplate = useCreateTemplate();
   const updateTemplate = useUpdateTemplate();
   const deleteTemplate = useDeleteTemplate();
@@ -55,17 +59,18 @@ export function Templates() {
     }
   };
 
-  const handleUse = async () => {
+  const handleUse = async (e: FormEvent) => {
+    e.preventDefault();
     if (useTemplateModal) {
       await useTemplate.mutateAsync({
         id: useTemplateModal.id,
         body: {
           recordDate: useDate,
-          ...(useAmount ? { amount: Number(useAmount) } : {}),
+          amount: Number(useAmount),
+          ...(useTemplateModal.accountId ? {} : { accountId: Number(useAccountId) }),
         },
       });
       setUseTemplateModal(null);
-      setUseAmount('');
       showToast('Record created from template');
     }
   };
@@ -85,6 +90,7 @@ export function Templates() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search templates…"
+        aria-label="Search templates"
         className="mb-3.5"
       />
 
@@ -143,6 +149,8 @@ export function Templates() {
                   onClick={() => {
                     setUseTemplateModal(t);
                     setUseAmount(t.amount?.toString() ?? '');
+                    setUseDate(today());
+                    setUseAccountId('');
                   }}
                 >
                   Use template
@@ -185,24 +193,37 @@ export function Templates() {
         subtitle={useTemplateModal?.name}
         maxWidth="max-w-[360px]"
       >
-        <div className="grid gap-3.5">
+        <form onSubmit={handleUse} className="grid gap-3.5">
           <Field label="Amount">
             <Input
+              autoFocus
+              required
               type="number"
               step="0.01"
+              min="0.01"
               value={useAmount}
               onChange={(e) => setUseAmount(e.target.value)}
               placeholder="0.00"
             />
           </Field>
+          {useTemplateModal && !useTemplateModal.accountId && (
+            <Field label="Account">
+              <Select required value={useAccountId} onChange={(e) => setUseAccountId(e.target.value)}>
+                <option value="">Select account…</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field label="Date">
-            <Input type="date" value={useDate} onChange={(e) => setUseDate(e.target.value)} />
+            <Input required type="date" value={useDate} onChange={(e) => setUseDate(e.target.value)} />
           </Field>
           <div className="flex justify-end gap-2.5 pt-1">
             <Button variant="ghost" onClick={() => setUseTemplateModal(null)}>Cancel</Button>
-            <Button onClick={handleUse}>Create record</Button>
+            <Button type="submit" disabled={useTemplate.isPending}>Create record</Button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       <ConfirmModal

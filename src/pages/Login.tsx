@@ -5,6 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { loginSchema, LoginFormData } from '../schemas/authSchema';
 import { useLogin } from '../hooks/useAuth';
 import { AuthCard } from '../components/layout/AuthCard';
+import { PasswordInput } from '../components/shared/PasswordInput';
 import { Button } from '../components/ui/Button';
 import { Input, Field } from '../components/ui/Input';
 
@@ -31,10 +32,10 @@ export function Login() {
     <AuthCard subtitle="Sign in to your account" error={login.error ? loginErrorMessage(login.error) : undefined}>
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
         <Field label="Email" error={errors.email?.message}>
-          <Input {...register('email')} type="email" placeholder="you@example.com" invalid={!!errors.email} />
+          <Input {...register('email')} type="email" autoComplete="email" placeholder="you@example.com" invalid={!!errors.email} />
         </Field>
         <Field label="Password" error={errors.password?.message}>
-          <Input {...register('password')} type="password" placeholder="••••••••" invalid={!!errors.password} />
+          <PasswordInput {...register('password')} autoComplete="current-password" placeholder="••••••••" invalid={!!errors.password} />
         </Field>
         <Button type="submit" disabled={isSubmitting} className="w-full mt-1.5 py-[11px]">
           {isSubmitting ? 'Signing in…' : 'Sign in'}

@@ -64,7 +64,7 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
       <Field label="Account name" error={errors.name?.message}>
-        <Input {...register('name')} placeholder="e.g. Commercial Bank — Savings" invalid={!!errors.name} />
+        <Input {...register('name')} autoFocus placeholder="e.g. Commercial Bank — Savings" invalid={!!errors.name} />
       </Field>
 
       <Field label="Account type">
@@ -93,7 +93,7 @@ export function AccountForm({ mode, initialData, onSubmit, onCancel, isLoading }
         </div>
       </div>
 
-      <Field label="Color" error={errors.color?.message}>
+      <Field group label="Color" error={errors.color?.message}>
         <ColorPicker color={color} onChange={(c) => setValue('color', c)} />
       </Field>
 

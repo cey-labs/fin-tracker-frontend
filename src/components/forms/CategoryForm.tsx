@@ -31,7 +31,7 @@ export function CategoryForm({ initialData, onSubmit, onCancel }: CategoryFormPr
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5">
       <Field label="Name" error={errors.name?.message}>
-        <Input {...register('name')} placeholder="e.g. Groceries" invalid={!!errors.name} />
+        <Input {...register('name')} autoFocus placeholder="e.g. Groceries" invalid={!!errors.name} />
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
@@ -46,7 +46,7 @@ export function CategoryForm({ initialData, onSubmit, onCancel }: CategoryFormPr
         </Field>
       </div>
 
-      <Field label="Color" error={errors.color?.message}>
+      <Field group label="Color" error={errors.color?.message}>
         <ColorPicker color={color} onChange={(c) => setValue('color', c)} />
       </Field>
 

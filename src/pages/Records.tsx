@@ -15,11 +15,32 @@ import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pager } from '../components/ui/Pager';
 import { FinancialRecordResponse, RecordFilters } from '../types/record';
+import { isYearTyped } from '../lib/date';
 import { RecordFormData } from '../schemas/recordSchema';
 
 const th =
   'text-left text-[11px] font-semibold text-muted uppercase tracking-wider px-4 py-3 border-b border-line';
 const td = 'px-4 py-[11px] border-b border-line-soft';
+
+function DateFilter({ label, onChange }: { label: string; onChange: (date: string | undefined) => void }) {
+  const [text, setText] = useState('');
+
+  return (
+    <label className="flex flex-1 items-center gap-2 min-w-0 text-xs font-semibold text-muted">
+      {label}
+      <Input
+        type="date"
+        value={text}
+        onChange={(e) => {
+          const date = e.target.value;
+          setText(date);
+          if (!date || isYearTyped(date)) onChange(date || undefined);
+        }}
+        className="flex-1 min-w-0 font-normal"
+      />
+    </label>
+  );
+}
 
 export function Records() {
   const [filters, setFilters] = useState<RecordFilters>({});
@@ -103,16 +124,17 @@ export function Records() {
       </div>
 
       {/* Filter bar */}
-      <Card className="p-3.5 mb-3.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <Card className="p-3.5 mb-3.5 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
         <Input
           type="search"
           value={searchText}
           onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search notes and payers…"
           aria-label="Search notes and payers"
-          className="col-span-2 lg:col-span-4"
+          className="col-span-full"
         />
         <Select
+          aria-label="Account"
           value={filters.accountId ?? ''}
           onChange={(e) => changeFilters({ accountId: e.target.value ? Number(e.target.value) : undefined })}
         >
@@ -122,6 +144,7 @@ export function Records() {
           ))}
         </Select>
         <Select
+          aria-label="Category"
           value={filters.categoryId ?? ''}
           onChange={(e) => changeFilters({ categoryId: e.target.value ? Number(e.target.value) : undefined })}
         >
@@ -131,6 +154,8 @@ export function Records() {
           ))}
         </Select>
         <Select
+          aria-label="Type"
+          className="col-span-2 lg:col-span-1"
           value={filters.recordType ?? ''}
           onChange={(e) => changeFilters({ recordType: (e.target.value || undefined) as RecordFilters['recordType'] })}
         >
@@ -139,20 +164,13 @@ export function Records() {
           <option value="INCOME">Income</option>
           <option value="TRANSFER">Transfer</option>
         </Select>
-        <div className="flex gap-2">
-          <Input
-            type="date"
-            value={filters.startDate ?? ''}
-            onChange={(e) => changeFilters({ startDate: e.target.value || undefined })}
-            className="flex-1 min-w-0"
-          />
-          <Input
-            type="date"
-            value={filters.endDate ?? ''}
-            onChange={(e) => changeFilters({ endDate: e.target.value || undefined })}
-            className="flex-1 min-w-0"
-          />
+        <div className="col-span-full xl:col-span-2 flex flex-col sm:flex-row gap-2.5">
+          <DateFilter label="From" onChange={(startDate) => changeFilters({ startDate })} />
+          <DateFilter label="To" onChange={(endDate) => changeFilters({ endDate })} />
         </div>
+        {filters.startDate && filters.endDate && filters.startDate > filters.endDate && (
+          <p role="alert" className="col-span-full text-xs text-danger m-0">The From date is after the To date.</p>
+        )}
       </Card>
 
       {isLoading ? (

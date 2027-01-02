@@ -33,7 +33,9 @@ test('registering signs the user in and shows their details', async ({ page }) =
   await page.locator('[name="name"]').fill('Test User');
   await page.locator('[name="email"]').fill(email);
   await page.locator('[name="password"]').fill(password);
-  await page.locator('[name="dateOfBirth"]').fill('1990-01-01');
+  await page.getByLabel('Day').fill('1');
+  await page.getByLabel('Month').selectOption('January');
+  await page.getByLabel('Year').fill('1990');
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page).toHaveURL('/');
@@ -57,16 +59,23 @@ test('registering with blank fields shows what is missing', async ({ page }) => 
 
 test('shows the saved profile and keeps changes to it', async ({ page, user }) => {
   const input = (name: string) => page.locator(`[name="${name}"]`);
+  const expectDateOfBirth = async (day: string, month: string, year: string) => {
+    await expect(page.getByLabel('Day')).toHaveValue(day);
+    await expect(page.getByLabel('Month')).toHaveValue(month);
+    await expect(page.getByLabel('Year')).toHaveValue(year);
+  };
   await page.goto('/settings');
   await expect(input('email')).toHaveValue(user.email);
-  await expect(input('dateOfBirth')).toHaveValue('1990-01-01');
+  await expectDateOfBirth('01', '01', '1990');
 
   // The other fields can be left alone
   await input('name').fill('New Name');
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByText('Profile saved')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save profile' })).toBeDisabled();
-  await input('dateOfBirth').fill('1991-02-03');
+  await page.getByLabel('Day').fill('3');
+  await page.getByLabel('Month').selectOption('February');
+  await page.getByLabel('Year').fill('1991');
   await page.getByRole('button', { name: 'Save profile' }).click();
   await expect(page.getByRole('button', { name: 'Save profile' })).toBeDisabled();
 
@@ -74,11 +83,11 @@ test('shows the saved profile and keeps changes to it', async ({ page, user }) =
   await page.getByRole('link', { name: 'Labels' }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(input('name')).toHaveValue('New Name');
-  await expect(input('dateOfBirth')).toHaveValue('1991-02-03');
+  await expectDateOfBirth('03', '02', '1991');
 
   await page.reload();
   await expect(input('name')).toHaveValue('New Name');
-  await expect(input('dateOfBirth')).toHaveValue('1991-02-03');
+  await expectDateOfBirth('03', '02', '1991');
 });
 
 test('reloading repeatedly keeps the user signed in on the same page', async ({ page, user }) => {

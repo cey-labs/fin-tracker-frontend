@@ -32,6 +32,7 @@ export const templatesApi = {
   getUsageCount: (id: number) =>
     client.get<number>(`/api/templates/${id}/usage-count`).then((r) => r.data),
 
-  use: (id: number, body: TemplateUseRequest) =>
-    client.post<FinancialRecordResponse>(`/api/templates/${id}/use`, body).then((r) => r.data),
+  /** The backend reads these from the URL, not from a body. */
+  use: (id: number, params: TemplateUseRequest) =>
+    client.post<FinancialRecordResponse>(`/api/templates/${id}/use`, null, { params }).then((r) => r.data),
 };
